@@ -415,14 +415,7 @@ hr.sep{border:0;border-top:1px solid var(--rule-soft);margin:18px 0}
 
       <div class="card">
         <p class="eyebrow">Your data</p>
-        <p class="muted" style="margin:0 0 16px" id="dataStat"></p>
-        <p class="eyebrow" style="margin:0 0 10px">Period to export</p>
-        <div class="chiprow" id="csvChips"></div>
-        <div class="row" id="csvCustom" style="gap:10px;margin-top:12px;display:none">
-          <label class="fld grow" style="margin:0"><span>From</span><input type="date" id="csvFrom"></label>
-          <label class="fld grow" style="margin:0"><span>To</span><input type="date" id="csvTo"></label>
-        </div>
-        <p class="muted" style="margin:12px 0 12px" id="csvSummary"></p>
+        <p class="muted" style="margin:0 0 14px" id="dataStat"></p>
         <button class="btn ghost wide" id="expCsv">Export CSV for your doctor</button>
         <button class="btn ghost wide" id="expJson" style="margin-top:9px">Download full backup</button>
         <button class="btn ghost wide" id="impBtn" style="margin-top:9px">Restore from backup</button>
@@ -1348,15 +1341,6 @@ function renderMore(){
   $("dataStat").textContent=R.length||INS.length||MJ.length
     ? bits.join(", ")+" on this phone"+(R.length?", from "+fmtDay(R[0].d)+" to "+fmtDay(R[R.length-1].d):"")+"."
     : "Nothing stored yet.";
-  $("csvChips").innerHTML=CSV_PRESETS.map(function(p){
-    return '<button class="chip" data-c="'+p.id+'" aria-pressed="'+(csvPreset===p.id)+'">'+p.label+'</button>';
-  }).join("");
-  Array.prototype.forEach.call($("csvChips").children,function(b){
-    b.onclick=function(){ csvPreset=b.getAttribute("data-c"); renderCsvRange(); };
-  });
-  if(!$("csvFrom").value) $("csvFrom").value=shiftDay(todayKey(),-89);
-  if(!$("csvTo").value) $("csvTo").value=todayKey();
-  renderCsvRange();
 }
 $("addIns").onclick=function(){
   var n=$("newInsName").value.trim(),t=$("newInsType").value;
@@ -1366,8 +1350,6 @@ $("addIns").onclick=function(){
   $("newInsName").value="";
   persist(); renderMore(); buildInsNames(); paintIns(); toast(n+" added");
 };
-$("csvFrom").addEventListener("change",renderCsvRange);
-$("csvTo").addEventListener("change",renderCsvRange);
 $("setMjEvery").addEventListener("change",function(){
   var v=parseInt($("setMjEvery").value,10);
   if(isNaN(v)||v<5||v>10){ $("setMjEvery").value=S.mjEvery; toast("Pick between 5 and 10 days"); return; }
@@ -1380,53 +1362,6 @@ $("saveSettings").onclick=function(){
   S.hypo=h; S.pre=p; S.post=po; S.vhigh=vh; S.a1cGoal=a;
   persist(); toast("Targets saved"); paintBg(); renderToday();
 };
-/* ---- CSV period ---- */
-var CSV_PRESETS=[
-  {id:"30",label:"Last 30 days"},{id:"90",label:"Last 90 days"},
-  {id:"month",label:"This month"},{id:"lastmonth",label:"Last month"},
-  {id:"all",label:"Everything"},{id:"custom",label:"Pick dates"}
-];
-var csvPreset="90";
-function firstRecordDay(){
-  var all=[].concat(R,INS,MJ).map(function(x){ return x.d; });
-  if(!all.length) return todayKey();
-  return all.sort(function(a,b){ return dateOf(a)-dateOf(b); })[0];
-}
-function csvRange(){
-  var t=todayKey(),d=dateOf(t),from,to=t;
-  if(csvPreset==="30") from=shiftDay(t,-29);
-  else if(csvPreset==="90") from=shiftDay(t,-89);
-  else if(csvPreset==="month") from=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-01";
-  else if(csvPreset==="lastmonth"){
-    var y=d.getFullYear(),mo=d.getMonth()-1; if(mo<0){ mo=11; y--; }
-    from=y+"-"+pad(mo+1)+"-01";
-    to=y+"-"+pad(mo+1)+"-"+pad(new Date(y,mo+1,0).getDate());
-  }else if(csvPreset==="custom"){
-    from=$("csvFrom").value||firstRecordDay();
-    to=$("csvTo").value||t;
-    if(dateOf(from)>dateOf(to)){ var sw=from; from=to; to=sw; }
-  }else from=firstRecordDay();
-  return {from:from,to:to};
-}
-function inRange(dk,rg){ return daysBetween(rg.from,dk)>=0&&daysBetween(dk,rg.to)>=0; }
-function renderCsvRange(){
-  Array.prototype.forEach.call($("csvChips").children,function(b){
-    b.setAttribute("aria-pressed",String(b.getAttribute("data-c")===csvPreset));
-  });
-  $("csvCustom").style.display=(csvPreset==="custom")?"flex":"none";
-  var rg=csvRange();
-  var nb=R.filter(function(r){ return inRange(r.d,rg); }).length;
-  var ni=INS.filter(function(x){ return inRange(x.d,rg); }).length;
-  var nm=MJ.filter(function(x){ return inRange(x.d,rg); }).length;
-  var bits=[nb+" reading"+(nb===1?"":"s")];
-  if(ni) bits.push(ni+" insulin dose"+(ni===1?"":"s"));
-  if(nm) bits.push(nm+" injection"+(nm===1?"":"s"));
-  var label=rg.from===rg.to?fmtDay(rg.from):fmtDay(rg.from)+" to "+fmtDay(rg.to);
-  $("csvSummary").textContent=label+" — "+bits.join(", ")+".";
-  var empty=!nb&&!ni&&!nm;
-  $("expCsv").textContent=empty?"Nothing in this period":"Export CSV for your doctor";
-  $("expCsv").style.opacity=empty?".5":"";
-}
 function download(name,text,mime){
   var blob=new Blob([text],{type:mime||"text/plain;charset=utf-8"});
   var url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -1435,68 +1370,37 @@ function download(name,text,mime){
 }
 function q(c){ return '"'+String(c===undefined||c===null?"":c).replace(/"/g,"'")+'"'; }
 $("expCsv").onclick=function(){
-  var rg=csvRange();
-  var rs=R.filter(function(r){ return inRange(r.d,rg); }).sort(function(a,b){ return tsOfBg(a)-tsOfBg(b); });
-  var is=INS.filter(function(x){ return inRange(x.d,rg); }).sort(function(a,b){ return tsOfIns(a)-tsOfIns(b); });
-  var ms=MJ.filter(function(x){ return inRange(x.d,rg); }).sort(function(a,b){ return dateOf(a.d)-dateOf(b.d); });
-  if(!rs.length&&!is.length&&!ms.length){ toast("Nothing recorded in that period"); return; }
-
-  var out='"SUGAR LOGBOOK"\n"Period",'+q(fmtDay(rg.from)+" to "+fmtDay(rg.to))+
-    '\n"Days in period",'+q(daysBetween(rg.from,rg.to)+1)+
-    '\n"Exported",'+q(fmtDay(todayKey()))+
-    '\n"Targets used",'+q("pre-meal up to "+S.pre+", post-meal up to "+S.post+", low below "+S.hypo+", high above "+S.vhigh+" mg/dL")+'\n';
-  var carry=doseInEffect(rg.from);
-  if(carry) out+='"Mounjaro at start of period",'+q(fu(carry.mg)+" mg, injected "+fmtDay(carry.from))+'\n';
-  out+='\n';
-
+  if(!R.length&&!INS.length&&!MJ.length){ toast("Nothing to export yet"); return; }
+  var out="";
   out+='"BLOOD SUGAR"\n"Date","Day","Reading","Value mg/dL","Value mmol/L","Status","Mounjaro dose in effect","Day after injection","Insulin at this slot (units)","Note"\n';
-  rs.forEach(function(r){
+  R.slice().sort(function(a,b){ return tsOfBg(a)-tsOfBg(b); }).forEach(function(r){
     var e=doseInEffect(r.d);
     out+=[q(fmtDay(r.d)),q(DOW[dateOf(r.d).getDay()]),q(TMAP[r.t].label),q(r.v),q(mmol(r.v)),q(STATE_LABEL[state(r.t,r.v)]),
           q(e?fu(e.mg)+" mg":""),q(e?("+"+e.since):""),q(insAtSlot(r.d,r.t)||""),q(r.note)].join(",")+"\n";
   });
-  if(!rs.length) out+='"No readings in this period"\n';
-
-  if(is.length){
+  if(INS.length){
     out+='\n"INSULIN"\n"Date","Day","When","Insulin","Type","Units","Site","Day total units","Note"\n';
-    is.forEach(function(x){
+    INS.slice().sort(function(a,b){ return tsOfIns(a)-tsOfIns(b); }).forEach(function(x){
       out+=[q(fmtDay(x.d)),q(DOW[dateOf(x.d).getDay()]),q((ISMAP[x.slot]||{}).label),q(insName(x.insId)),
             q(INS_TYPE_LABEL[insType(x.insId)]),q(fu(x.u)),q(x.site),q(fu(insTotal(x.d))),q(x.note)].join(",")+"\n";
     });
   }
-  if(ms.length){
+  if(MJ.length){
     out+='\n"MOUNJARO"\n"Date","Day","Dose mg","Site","Days since previous","Note"\n';
-    ms.forEach(function(x,i){
-      var prev=i?ms[i-1].d:(function(){ var p=null; MJ.forEach(function(z){ if(dateOf(z.d)<dateOf(x.d)&&(!p||dateOf(z.d)>dateOf(p))) p=z.d; }); return p; })();
+    MJ.slice().sort(function(a,b){ return dateOf(a.d)-dateOf(b.d); }).forEach(function(x,i,arr){
       out+=[q(fmtDay(x.d)),q(DOW[dateOf(x.d).getDay()]),q(fu(x.mg)),q(x.site),
-            q(prev?daysBetween(prev,x.d):""),q(x.note)].join(",")+"\n";
+            q(i?daysBetween(arr[i-1].d,x.d):""),q(x.note)].join(",")+"\n";
     });
   }
-
-  out+='\n"SUMMARY FOR THIS PERIOD"\n';
-  if(rs.length){
-    var m=avg(vals(rs)),c={low:0,ok:0,high:0,vhigh:0},ds={};
-    rs.forEach(function(r){ c[state(r.t,r.v)]++; ds[r.d]=1; });
-    out+='"Readings",'+q(rs.length)+'\n"Days with a reading",'+q(Object.keys(ds).length)+
-      '\n"Average mg/dL",'+q(Math.round(m))+'\n"Average mmol/L",'+q(mmol(m))+
+  if(R.length){
+    var m=avg(vals(R));
+    out+='\n"SUMMARY"\n"Readings",'+q(R.length)+'\n"Average mg/dL",'+q(Math.round(m))+
       '\n"Estimated HbA1c %",'+q(r1(eA1c(m)).toFixed(1))+
-      '\n"In range",'+q(Math.round(c.ok/rs.length*100)+"% ("+c.ok+" of "+rs.length+")")+
-      '\n"Below '+S.hypo+'",'+q(c.low)+'\n"Above target",'+q(c.high)+'\n"Above '+S.vhigh+'",'+q(c.vhigh)+'\n';
-    TYPES.forEach(function(t){
-      var l=rs.filter(function(r){ return r.t===t.id; });
-      if(l.length) out+='"Average · '+t.label+'",'+q(Math.round(avg(vals(l)))+" mg/dL over "+l.length)+'\n';
-    });
+      '\n"Formula",'+q("(average mg/dL + 46.7) / 28.7 (ADAG)")+
+      '\n"Note",'+q("Estimate from self-monitored readings; not a laboratory HbA1c. Doses are as recorded by the patient.")+'\n';
   }
-  if(is.length){
-    var iu=0,idays={};
-    is.forEach(function(x){ iu+=x.u; idays[x.d]=1; });
-    out+='"Insulin units per day",'+q(fu(iu/Object.keys(idays).length)+" over "+Object.keys(idays).length+" days")+'\n';
-  }
-  out+='"Formula",'+q("(average mg/dL + 46.7) / 28.7 (ADAG)")+
-    '\n"Note",'+q("Estimate from self-monitored fingerstick readings; not a laboratory HbA1c. Doses are as recorded by the patient.")+'\n';
-
-  download("sugar-logbook-"+rg.from+"-to-"+rg.to+".csv",out,"text/csv;charset=utf-8");
-  toast("CSV for "+fmtDay(rg.from)+" – "+fmtDay(rg.to)+" downloaded");
+  download("sugar-logbook-"+todayKey()+".csv",out,"text/csv;charset=utf-8");
+  toast("CSV downloaded");
 };
 $("expJson").onclick=function(){
   download("sugar-logbook-backup-"+todayKey()+".json",
