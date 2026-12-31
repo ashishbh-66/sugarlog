@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0E2A3A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sugar Logbook</title>
+<meta name="build" content="4 — compact entry, 31 Dec 2026">
+<style>
+:root{
+  --paper:#EDF1F5; --paper-2:#FFFFFF; --rule:#CFD8E1; --rule-soft:#E1E8EF;
+  --ink:#0E2A3A; --ink-2:#456073; --ink-3:#7C93A3;
+  --accent:#0F5C7A; --accent-ink:#FFFFFF;
+  --ins:#6D4FA8; --mj:#0B6E5D;
+  --s-low:#5B5BD6; --s-ok:#1E8A5F; --s-high:#B9770E; --s-vhigh:#B23A48;
+  --s-low-bg:#E6E6FA; --s-ok-bg:#DDF0E7; --s-high-bg:#FAEBD3; --s-vhigh-bg:#F7DDE1;
+  --shadow:0 1px 2px rgba(14,42,58,.06), 0 8px 24px rgba(14,42,58,.07);
+  --radius:12px; --tap:44px;
+  --safe-b:env(safe-area-inset-bottom, 0px); --safe-t:env(safe-area-inset-top, 0px);
+}
+html[data-theme="dark"]{
+  --paper:#0D141B; --paper-2:#161F28; --rule:#2A3945; --rule-soft:#1F2B35;
+  --ink:#E8EEF3; --ink-2:#A2B4C1; --ink-3:#6F8494;
+  --accent:#4FB3D9; --accent-ink:#06131B;
+  --ins:#AF93E6; --mj:#52C2AC;
+  --s-low:#9A9AF0; --s-ok:#54C79A; --s-high:#E0A94B; --s-vhigh:#E97A87;
+  --s-low-bg:#242449; --s-ok-bg:#123528; --s-high-bg:#3A2E14; --s-vhigh-bg:#3B1D22;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--paper);color:var(--ink);
+  font-family:"Samsung Sans",Roboto,-apple-system,"Segoe UI",system-ui,sans-serif;
+  font-size:15px;line-height:1.38;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+
+#shell{min-height:100%;display:flex;flex-direction:column}
+header.top{position:sticky;top:0;z-index:30;padding:calc(var(--safe-t) + 8px) 14px 7px;
+  background:var(--paper);border-bottom:1px solid var(--rule-soft);display:flex;align-items:baseline;gap:10px}
+.wordmark{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.wordmark span{color:var(--accent)}
+.top .stamp{margin-left:auto;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right;line-height:1.3}
+main{flex:1;padding:10px 12px calc(82px + var(--safe-b))}
+.view{display:none}
+.view.on{display:block;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view.on{animation:none}}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);
+  background:var(--paper-2);border-top:1px solid var(--rule);padding-bottom:var(--safe-b)}
+nav.tabs button{min-height:var(--tap);padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--ink-3);font-size:8.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:700}
+nav.tabs button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-selected="true"]{color:var(--accent)}
+
+.card{background:var(--paper-2);border:1px solid var(--rule-soft);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);margin-bottom:10px}
+.eyebrow{font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 7px}
+.muted{color:var(--ink-2);font-size:11.5px;line-height:1.45}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+label.fld{display:block;margin-bottom:10px}
+label.fld > span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;min-height:40px;padding:7px 10px;font-size:14px;
+  background:var(--paper);border:1px solid var(--rule);border-radius:10px;font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.btn{min-height:42px;padding:0 16px;border-radius:10px;background:var(--accent);color:var(--accent-ink);
+  font-weight:800;letter-spacing:.04em;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--rule)}
+.btn.danger{background:var(--s-vhigh);color:#fff}
+.btn.ins{background:var(--ins);color:#fff}
+.btn.mj{background:var(--mj);color:#fff}
+.btn.wide{width:100%}
+.btn:active{transform:scale(.985)}
+.chiprow{display:flex;flex-wrap:wrap;gap:7px}
+.chip{min-height:32px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--rule);
+  font-size:12px;font-weight:650;color:var(--ink-2);background:var(--paper)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.k-ins[aria-pressed="true"]{background:var(--ins);border-color:var(--ins);color:#fff}
+.chip.k-mj[aria-pressed="true"]{background:var(--mj);border-color:var(--mj);color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.s-low{color:var(--s-low)} .s-ok{color:var(--s-ok)} .s-high{color:var(--s-high)} .s-vhigh{color:var(--s-vhigh)}
+.bg-low{background:var(--s-low-bg)} .bg-ok{background:var(--s-ok-bg)}
+.bg-high{background:var(--s-high-bg)} .bg-vhigh{background:var(--s-vhigh-bg)}
+
+/* mode switch */
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--paper-2);
+  border:1px solid var(--rule-soft);border-radius:11px;padding:3px;margin-bottom:10px;box-shadow:var(--shadow)}
+.modes button{min-height:32px;border-radius:8px;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--ink-3)}
+.modes button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.modes button[data-m="ins"][aria-pressed="true"]{background:var(--ins);color:#fff}
+.modes button[data-m="mj"][aria-pressed="true"]{background:var(--mj);color:#fff}
+.pane{display:none} .pane.on{display:block}
+
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slot{min-height:58px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);
+  padding:9px 11px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.slot .nm{font-size:13.5px;font-weight:700;line-height:1.2;color:var(--ink)}
+.slot .tag{font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.slot[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.slot[aria-pressed="true"] .nm,.slot[aria-pressed="true"] .tag,.slot[aria-pressed="true"] .mark{color:var(--accent-ink)}
+.slot.k-ins[aria-pressed="true"]{background:var(--ins);border-color:var(--ins)}
+.slot.k-ins[aria-pressed="true"] .nm,.slot.k-ins[aria-pressed="true"] .tag,.slot.k-ins[aria-pressed="true"] .mark{color:#fff}
+.slot.full{grid-column:1 / -1}
+.slot .mark{font-size:9.5px;font-weight:800;letter-spacing:.05em;color:var(--s-ok)}
+
+.readout{display:flex;align-items:flex-end;justify-content:center;gap:8px;padding:6px 0 2px}
+.readout .big{font-size:76px;line-height:.86;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.readout .unit{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding-bottom:10px}
+.mmol{text-align:center;font-size:12.5px;color:var(--ink-3);margin-top:4px;font-variant-numeric:tabular-nums;min-height:19px}
+.verdict{text-align:center;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-top:9px;min-height:18px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.pad button{min-height:44px;border-radius:10px;background:var(--paper);border:1px solid var(--rule-soft);
+  font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.pad button.util{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--ink-2)}
+.pad button:active{background:var(--rule-soft)}
+
+.stepper{display:flex;align-items:stretch;gap:9px}
+.stepper button{width:52px;min-height:50px;border-radius:12px;border:1.5px solid var(--rule);background:var(--paper);
+  font-size:22px;font-weight:700;color:var(--ink-2)}
+.stepper input{flex:1;text-align:center;font-size:25px;font-weight:800;min-height:50px;letter-spacing:-.02em}
+
+.datenav{display:flex;align-items:stretch;gap:8px}
+.datenav button{width:40px;min-height:38px;border-radius:10px;border:1.5px solid var(--rule);
+  background:var(--paper);font-size:19px;font-weight:700;color:var(--ink-2)}
+.datenav input{flex:1;text-align:center;font-weight:700}
+.dayword{text-align:center;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:8px}
+
+/* logbook grid */
+table.book{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}
+table.book th{font-size:9px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-3);padding:0 0 6px;text-align:center}
+table.book th.d{text-align:left;padding-left:2px}
+table.book td.d{font-size:10.5px;font-weight:800;color:var(--ink-2);font-variant-numeric:tabular-nums;padding-left:2px;line-height:1.15}
+table.book td.d small{display:block;font-size:9px;font-weight:700;color:var(--ink-3);letter-spacing:.05em}
+table.book td.d sup{color:var(--mj);font-size:9px;font-weight:800}
+table.book td.c{padding:0}
+.cell{width:100%;height:33px;border-radius:7px;background:var(--paper-2);border:1px solid var(--rule-soft);
+  font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;position:relative;color:var(--ink-3)}
+.cell.empty{background:transparent;border-style:dashed;border-color:var(--rule-soft)}
+.cell.empty::after{content:"";width:3px;height:3px;border-radius:50%;background:var(--rule)}
+.cell.empty.hasu::after{display:none}
+.cell .more{position:absolute;top:1px;right:3px;font-size:8px;font-weight:800;opacity:.6}
+.cell .ub{position:absolute;bottom:0;left:0;right:0;font-size:8px;font-weight:800;color:var(--ins);letter-spacing:.02em;line-height:1.3}
+.cell.utot{font-size:12px;color:var(--ins);background:transparent;border-color:var(--rule-soft);border-style:dashed}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:5px}
+.legend span{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.key{font-size:10.5px;color:var(--ink-3);margin-top:10px;line-height:1.75}
+.key b{color:var(--ink-2);font-weight:800;letter-spacing:.05em}
+
+.hero{background:var(--paper-2);border:1px solid var(--rule-soft);border-radius:var(--radius);padding:15px 13px 13px;box-shadow:var(--shadow);margin-bottom:14px;text-align:center}
+.hero .val{font-size:48px;font-weight:800;line-height:.9;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.hero .pct{font-size:18px;font-weight:800;vertical-align:super;letter-spacing:0}
+.hero .sub{font-size:12.5px;color:var(--ink-2);margin-top:8px;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{background:var(--paper-2);border:1px solid var(--rule-soft);border-radius:10px;padding:9px 10px}
+.tile .k{font-size:10px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3)}
+.tile .v{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin-top:3px}
+.tile .n{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+.axis{font-size:9px;fill:var(--ink-3);font-weight:700;font-variant-numeric:tabular-nums}
+table.stats{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.stats th{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-align:right;padding:0 0 7px}
+table.stats th:first-child{text-align:left}
+table.stats td{font-size:12px;padding:5px 0;border-top:1px solid var(--rule-soft);text-align:right;font-weight:650}
+table.stats td:first-child{text-align:left;font-size:11.5px;font-weight:750;color:var(--ink-2)}
+.bar{height:7px;border-radius:4px;overflow:hidden;display:flex;background:var(--rule-soft);margin:4px 0 8px}
+.bar i{display:block;height:100%}
+
+.daygroup{margin-bottom:8px}
+.dayhead{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);padding:11px 2px 6px;display:flex;gap:8px;align-items:baseline}
+.dayhead b{margin-left:auto;color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--paper-2);
+  border:1px solid var(--rule-soft);border-left-width:3px;border-radius:11px;padding:8px 10px;margin-bottom:5px;min-height:40px}
+.entry .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.entry .lbl{font-size:12.5px;font-weight:700;line-height:1.25}
+.entry .tm{font-size:10px;color:var(--ink-3)}
+.entry .v{margin-left:auto;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-align:right}
+.entry .u{font-size:9.5px;font-weight:800;color:var(--ink-3);letter-spacing:.07em;margin-left:3px}
+.empty-state{text-align:center;padding:26px 16px;color:var(--ink-3)}
+.empty-state p{font-size:12.5px;margin:6px 0 0}
+.preset{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--rule-soft)}
+.preset .pn{font-size:13.5px;font-weight:700}
+.preset .pt{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.preset button{margin-left:auto;width:40px;height:40px;border-radius:10px;border:1.5px solid var(--rule);color:var(--s-vhigh);font-size:17px;font-weight:800}
+
+.scrim{position:fixed;inset:0;background:rgba(6,18,26,.5);z-index:50;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--paper-2);border-radius:20px 20px 0 0;
+  padding:8px 16px calc(20px + var(--safe-b));max-height:88vh;overflow:auto;display:none;box-shadow:0 -8px 40px rgba(6,18,26,.28)}
+.sheet.on{display:block;animation:up .2s cubic-bezier(.2,.8,.3,1)}
+@keyframes up{from{transform:translateY(28px)}to{transform:none}}
+.handle{width:38px;height:4px;border-radius:3px;background:var(--rule);margin:6px auto 14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(92px + var(--safe-b));z-index:60;
+  background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:700;
+  opacity:0;pointer-events:none;transition:.2s;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+hr.sep{border:0;border-top:1px solid var(--rule-soft);margin:18px 0}
+.disc{font-size:11px;line-height:1.55;color:var(--ink-3);border-left:2px solid var(--rule);padding-left:11px}
+.warn{font-size:11.5px;line-height:1.55;color:var(--ink-2);border-left:3px solid var(--s-high);padding-left:11px}
+.banner{background:var(--paper-2);border:1px solid var(--rule-soft);border-left:3px solid var(--mj);border-radius:12px;
+  padding:10px 12px;margin-bottom:10px;font-size:11.5px;color:var(--ink-2);line-height:1.45}
+.banner b{color:var(--ink);font-weight:800}
+
+/* ---- compact entry screen ---- */
+.hintline{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:0 0 5px;min-height:12px}
+.hintline em{font-style:normal;color:var(--s-high)}
+.readline{display:flex;align-items:flex-end;gap:8px;padding:0 0 9px}
+.readline .rv{font-size:44px;line-height:.92;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.readline .ru{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);padding-bottom:5px}
+.readline .rmeta{margin-left:auto;text-align:right;line-height:1.45}
+.readline .rm1{display:block;font-size:10px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.readline .verdict{margin:0;min-height:0;text-align:right;font-size:9.5px;letter-spacing:.1em}
+.slotgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
+.sl[data-t="random"]{grid-column:span 2}
+.nudge{display:flex;align-items:center;gap:8px;background:var(--paper-2);border:1px solid var(--rule-soft);
+  border-left:3px solid var(--s-high);border-radius:9px;padding:7px 9px;margin-bottom:8px;
+  font-size:10.5px;font-weight:650;color:var(--ink-2);line-height:1.3}
+.nudge b{color:var(--ink);font-weight:800}
+.nudge button{margin-left:auto;flex:none;width:26px;height:26px;border-radius:7px;color:var(--ink-3);font-size:15px;font-weight:700}
+#insSlots{grid-template-columns:repeat(3,1fr)}
+.sl{min-height:34px;border-radius:8px;border:1.5px solid var(--rule);background:var(--paper);
+  padding:2px;display:flex;align-items:center;justify-content:center;position:relative}
+.sl .sn{font-size:10px;font-weight:750;line-height:1.1;color:var(--ink-2);text-align:center}
+.sl[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.sl[aria-pressed="true"] .sn{color:var(--accent-ink)}
+.sl.k-ins[aria-pressed="true"]{background:var(--ins);border-color:var(--ins)}
+.sl .mark{position:absolute;top:1px;right:3px;font-size:8px;font-weight:800;color:var(--s-ok)}
+.sl[aria-pressed="true"] .mark{color:var(--accent-ink);opacity:.9}
+.pad{gap:6px;margin-top:0}
+.pad button.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);letter-spacing:.1em}
+.footrow{display:flex;align-items:stretch;gap:6px;margin-top:9px}
+.footrow .nav{width:36px;min-height:38px;border-radius:9px;border:1.5px solid var(--rule);
+  background:var(--paper);font-size:17px;font-weight:700;color:var(--ink-2);flex:none}
+.footrow input[type=date]{flex:1;min-height:38px;text-align:center;font-weight:700;font-size:12.5px;padding:4px}
+.footrow .notebtn{flex:none;padding:0 10px;min-height:38px;border-radius:9px;border:1.5px solid var(--rule);
+  background:var(--paper);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.footrow .notebtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#dayWord{display:none}
+.readout{padding:2px 0 0}
+.readout .big{font-size:48px}
+.readout .unit{padding-bottom:6px}
+</style>
+</head>
+<body>
+
+<div id="shell">
+  <header class="top">
+    <div class="wordmark">Sugar<span>·</span>Logbook</div>
+    <div class="stamp" id="stamp"></div>
+  </header>
+
+  <main>
+    <!-- ============ ADD ============ -->
+    <section class="view on" id="v-add">
+      <div class="nudge" id="backupNudge" style="display:none"></div>
+      <div class="modes" id="modes">
+        <button data-m="bg" aria-pressed="true">Sugar</button>
+        <button data-m="ins" aria-pressed="false">Insulin</button>
+        <button data-m="mj" aria-pressed="false">Mounjaro</button>
+      </div>
+
+      <div class="card">
+      <!-- sugar -->
+      <div class="pane on" id="p-bg">
+        <p class="hintline" id="slotHint">New reading</p>
+        <div class="readline">
+          <span class="rv num" id="disp">––</span>
+          <span class="ru">mg/dL</span>
+          <span class="rmeta"><span class="rm1" id="mmol"></span><span id="verdict"></span></span>
+        </div>
+        <div class="slotgrid" id="slotPicker"></div>
+        <div class="pad" id="pad"></div>
+      </div>
+
+      <!-- insulin -->
+      <div class="pane" id="p-ins">
+        <p class="hintline" id="insHint">Units taken</p>
+        <div class="stepper">
+          <button id="insMinus" aria-label="Fewer units">−</button>
+          <input type="number" id="insUnits" inputmode="decimal" step="0.5" min="0" max="200" class="num" value="10">
+          <button id="insPlus" aria-label="More units">+</button>
+        </div>
+        <p class="muted" style="text-align:center;margin:7px 0 9px" id="insEcho">units of insulin</p>
+        <div class="chiprow" id="insNames" style="margin-bottom:9px"></div>
+        <div class="slotgrid" id="insSlots"></div>
+      </div>
+
+      <!-- mounjaro -->
+      <div class="pane" id="p-mj">
+        <div class="banner" id="mjStatus" style="margin-bottom:9px"></div>
+        <p class="hintline">Dose injected</p>
+        <div class="chiprow" id="mjDoses"></div>
+      </div>
+
+      <!-- shared footer -->
+        <div class="footrow">
+          <button class="nav" id="dPrev" aria-label="Previous day">‹</button>
+          <input type="date" id="inDate">
+          <button class="nav" id="dNext" aria-label="Next day">›</button>
+          <button class="notebtn" id="noteToggle" aria-pressed="false">note</button>
+        </div>
+        <div class="dayword" id="dayWord"></div>
+        <div id="noteWrap" style="display:none;margin-top:7px">
+          <input type="text" id="inNote" maxlength="120" placeholder="e.g. after a 30 min walk">
+        </div>
+        <div id="siteWrap" style="display:none">
+          <p class="hintline" style="margin:11px 0 6px">Injection site</p>
+          <div class="chiprow" id="siteChips"></div>
+        </div>
+        <button class="btn wide" id="saveBtn" style="margin-top:9px">Save reading</button>
+      </div>
+
+      <div class="card" id="todayCard"></div>
+    </section>
+
+    <!-- ============ BOOK ============ -->
+    <section class="view" id="v-book">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <p class="eyebrow" style="margin:0" id="bookTitle">Logbook</p>
+          <div class="row" style="margin-left:auto;gap:6px">
+            <button class="chip" id="bookPrev" aria-label="Previous month">‹</button>
+            <button class="chip" id="bookNext" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div id="book"></div>
+        <div class="legend">
+          <span><i class="bg-low" style="border:1px solid var(--s-low)"></i>Low</span>
+          <span><i class="bg-ok" style="border:1px solid var(--s-ok)"></i>In range</span>
+          <span><i class="bg-high" style="border:1px solid var(--s-high)"></i>Above target</span>
+          <span><i class="bg-vhigh" style="border:1px solid var(--s-vhigh)"></i>High</span>
+        </div>
+        <div class="key" id="bookKey"></div>
+      </div>
+      <div class="card" id="monthSummary"></div>
+    </section>
+
+    <!-- ============ A1C ============ -->
+    <section class="view" id="v-a1c">
+      <div class="hero">
+        <p class="eyebrow" style="margin-bottom:12px">Estimated HbA1c · all readings</p>
+        <div class="val num" id="a1cMain">––<span class="pct">%</span></div>
+        <div class="sub" id="a1cSub"></div>
+      </div>
+      <div class="tiles" id="a1cTiles"></div>
+      <div class="card" style="margin-top:14px">
+        <p class="eyebrow">Cumulative eHbA1c, day by day</p>
+        <div id="chartA1c"></div>
+        <p class="muted" style="margin:10px 0 0" id="chartA1cNote"></p>
+      </div>
+      <div class="card" id="mjCard" style="display:none">
+        <p class="eyebrow">Mounjaro · sugar by dose level</p>
+        <div style="overflow-x:auto"><table class="stats" id="mjByDose"></table></div>
+        <p class="eyebrow" style="margin:20px 0 10px">Across the week after each injection</p>
+        <div id="mjWeek"></div>
+        <p class="muted" style="margin:10px 0 0" id="mjWeekNote"></p>
+      </div>
+      <div class="card" id="insCard" style="display:none">
+        <p class="eyebrow">Insulin · daily units against daily average</p>
+        <div id="chartIns"></div>
+        <div class="tiles" style="margin-top:14px" id="insTiles"></div>
+        <div style="overflow-x:auto;margin-top:14px"><table class="stats" id="insByName"></table></div>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Every reading, last 90 days</p>
+        <div id="chartScatter"></div>
+      </div>
+      <div class="card">
+        <p class="eyebrow">Time in range · last 90 days</p>
+        <div class="bar" id="tirBar"></div>
+        <div id="tirLegend"></div>
+      </div>
+      <div class="card">
+        <p class="eyebrow">By reading type · last 90 days</p>
+        <div style="overflow-x:auto"><table class="stats" id="typeStats"></table></div>
+      </div>
+      <div class="card">
+        <p class="eyebrow">How this number is worked out</p>
+        <p class="muted" style="margin:0 0 10px">Your average glucose is converted using the ADAG equation, the same one labs and meters use for estimated A1c:</p>
+        <p class="num" style="font-weight:800;font-size:15px;margin:0 0 12px;text-align:center">eHbA1c % = (average mg/dL + 46.7) ÷ 28.7</p>
+        <p class="disc">This is an estimate built only from the fingerstick readings you have entered. It is not a lab HbA1c and should not replace one. If you test mostly before meals the estimate will read lower than your true HbA1c; if you test mostly after meals, higher. A real HbA1c also weights the last 30 days more heavily and is affected by anaemia, thalassaemia, kidney disease, pregnancy and recent transfusion. Discuss any treatment change with your doctor.</p>
+      </div>
+    </section>
+
+    <!-- ============ LOG ============ -->
+    <section class="view" id="v-log">
+      <div class="card">
+        <p class="eyebrow">Show</p>
+        <div class="chiprow" id="logKind"></div>
+        <div class="chiprow" id="logFilter" style="margin-top:9px"></div>
+      </div>
+      <div id="logList"></div>
+    </section>
+
+    <!-- ============ MORE ============ -->
+    <section class="view" id="v-more">
+      <div class="card">
+        <p class="eyebrow">Target ranges · mg/dL</p>
+        <div class="row" style="gap:10px">
+          <label class="fld grow" style="margin:0"><span>Low below</span><input type="number" id="setHypo" inputmode="numeric"></label>
+          <label class="fld grow" style="margin:0"><span>Pre-meal max</span><input type="number" id="setPre" inputmode="numeric"></label>
+        </div>
+        <div class="row" style="gap:10px;margin-top:14px">
+          <label class="fld grow" style="margin:0"><span>Post-meal max</span><input type="number" id="setPost" inputmode="numeric"></label>
+          <label class="fld grow" style="margin:0"><span>High above</span><input type="number" id="setVhigh" inputmode="numeric"></label>
+        </div>
+        <label class="fld" style="margin:14px 0 0"><span>HbA1c goal %</span><input type="number" id="setA1c" inputmode="decimal" step="0.1"></label>
+        <p class="muted" style="margin-top:10px">Defaults follow the usual adult targets used in India: fasting and pre-meal 80–130, two-hour post-meal under 180. Your doctor may set different ones for you.</p>
+        <button class="btn wide" id="saveSettings" style="margin-top:14px">Save targets</button>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">My insulins</p>
+        <div id="presetList"></div>
+        <hr class="sep">
+        <div class="row" style="gap:9px;align-items:flex-end">
+          <label class="fld grow" style="margin:0"><span>Name</span><input type="text" id="newInsName" placeholder="e.g. Lantus" maxlength="24"></label>
+          <label class="fld" style="margin:0;width:124px"><span>Type</span>
+            <select id="newInsType">
+              <option value="basal">Basal</option>
+              <option value="bolus">Bolus</option>
+              <option value="premix">Premix</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn ghost wide" id="addIns" style="margin-top:12px">Add insulin</button>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">Mounjaro</p>
+        <p class="muted" style="margin:0 0 12px">Mounjaro is taken once a week. The app works out your next due date from the last injection you recorded.</p>
+        <label class="fld" style="margin:0"><span>Remind me this many days after a dose</span><input type="number" id="setMjEvery" inputmode="numeric" min="5" max="10"></label>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">Storage health</p>
+        <table class="stats" id="storageCard"></table>
+        <p class="muted" style="margin:12px 0 0">If your browser is set to clear site data when it closes, nothing an app can do will keep records safe — the backup file is the only thing that survives. Check this panel after reopening the app.</p>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">Appearance</p>
+        <div class="chiprow" id="themeChips"></div>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">Your data</p>
+        <p class="muted" style="margin:0 0 16px" id="dataStat"></p>
+        <p class="eyebrow" style="margin:0 0 10px">Period to export</p>
+        <div class="chiprow" id="csvChips"></div>
+        <div class="row" id="csvCustom" style="gap:10px;margin-top:12px;display:none">
+          <label class="fld grow" style="margin:0"><span>From</span><input type="date" id="csvFrom"></label>
+          <label class="fld grow" style="margin:0"><span>To</span><input type="date" id="csvTo"></label>
+        </div>
+        <p class="muted" style="margin:12px 0 12px" id="csvSummary"></p>
+        <button class="btn ghost wide" id="expCsv">Export CSV for your doctor</button>
+        <button class="btn ghost wide" id="expJson" style="margin-top:9px">Download full backup</button>
+        <button class="btn ghost wide" id="impBtn" style="margin-top:9px">Restore from backup</button>
+        <input type="file" id="impFile" accept=".json,application/json" class="sr">
+        <hr class="sep">
+        <button class="btn danger wide" id="wipe">Delete everything</button>
+        <p class="muted" style="margin-top:10px">Everything lives only on this phone. Nothing is uploaded anywhere. Take a backup every month so a browser cleanup can't wipe your history.</p>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">About</p>
+        <p class="muted" style="margin:0 0 12px"><b>Build 4</b> · compact entry · 31 Dec 2026</p>
+        <p class="warn" style="margin:0 0 14px"><b>This app records doses. It never calculates or suggests one.</b> No sliding scale, no correction maths, no titration prompts. Every unit of insulin and every milligram of Mounjaro comes from your doctor's prescription, and only your doctor changes it.</p>
+        <p class="disc">Sugar Logbook does not diagnose anything and does not replace your glucometer or your doctor's advice. If a reading is very low, very high, or you feel unwell, act on your doctor's instructions, not on this app. Taking Mounjaro alongside insulin or a sulphonylurea raises the chance of hypoglycaemia, which is why doctors often review insulin doses when tirzepatide is started or stepped up — raise it with yours rather than adjusting anything yourself.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="handle"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ===================== storage ===================== */
+var _mem={};
+var DB=(function(){
+  try{ localStorage.setItem("__p","1"); localStorage.removeItem("__p"); return localStorage; }
+  catch(e){ return { getItem:function(k){return _mem[k]||null;}, setItem:function(k,v){_mem[k]=String(v);}, removeItem:function(k){delete _mem[k];} }; }
+})();
+var K_R="sugarbook.readings.v2", K_S="sugarbook.settings.v2", K_I="sugarbook.insulin.v1", K_M="sugarbook.mounjaro.v1";
+var K_T="sugarbook.savedAt", K_B="sugarbook.backupAt";
+function safeParse(t){ try{ return t?JSON.parse(t):null; }catch(e){ return null; } }
+
+var DEF_INS=[{id:"i1",name:"Lantus",type:"basal"},{id:"i2",name:"Humalog",type:"bolus"},{id:"i3",name:"Mixtard 30",type:"premix"}];
+var DEFAULTS={hypo:70,pre:130,post:180,vhigh:250,a1cGoal:7.0,theme:"auto",insulins:DEF_INS,mjEvery:7};
+var S=Object.assign({},DEFAULTS,safeParse(DB.getItem(K_S))||safeParse(DB.getItem("sugarbook.settings.v1"))||{});
+if(!Array.isArray(S.insulins)||!S.insulins.length) S.insulins=DEF_INS.slice();
+var R=safeParse(DB.getItem(K_R))||[];
+var INS=safeParse(DB.getItem(K_I))||[];
+var MJ=safeParse(DB.getItem(K_M))||[];
+function persist(){
+  var now=Date.now();
+  try{ DB.setItem(K_R,JSON.stringify(R)); DB.setItem(K_S,JSON.stringify(S));
+       DB.setItem(K_I,JSON.stringify(INS)); DB.setItem(K_M,JSON.stringify(MJ));
+       DB.setItem(K_T,String(now)); }
+  catch(e){ toast("Storage is full — export a backup"); }
+  savedAt=now;
+  mirrorSave();
+  renderBackupNudge();
+}
+
+/* ---- second copy in IndexedDB, in case localStorage alone is evicted ---- */
+var savedAt=parseInt(DB.getItem(K_T)||"0",10)||0;
+var backupAt=parseInt(DB.getItem(K_B)||"0",10)||0;
+var persisted=null, mirrorState="checking";
+function snapshot(){ return {readings:R,insulin:INS,mounjaro:MJ,settings:S,saved:savedAt}; }
+function idb(){
+  return new Promise(function(res){
+    if(typeof indexedDB==="undefined") return res(null);
+    try{
+      var rq=indexedDB.open("sugarbook",1);
+      rq.onupgradeneeded=function(){ try{ rq.result.createObjectStore("kv"); }catch(e){} };
+      rq.onsuccess=function(){ res(rq.result); };
+      rq.onerror=function(){ res(null); };
+      rq.onblocked=function(){ res(null); };
+    }catch(e){ res(null); }
+  });
+}
+function mirrorSave(){
+  idb().then(function(db){
+    if(!db) return;
+    try{
+      var tx=db.transaction("kv","readwrite");
+      tx.objectStore("kv").put(snapshot(),"snapshot");
+    }catch(e){}
+  });
+}
+function mirrorLoad(){
+  return idb().then(function(db){
+    if(!db) return null;
+    return new Promise(function(res){
+      try{
+        var rq=db.transaction("kv","readonly").objectStore("kv").get("snapshot");
+        rq.onsuccess=function(){ res(rq.result||null); };
+        rq.onerror=function(){ res(null); };
+      }catch(e){ res(null); }
+    });
+  });
+}
+function countAll(o){ return ((o&&o.readings)||[]).length+((o&&o.insulin)||[]).length+((o&&o.mounjaro)||[]).length; }
+function recoverFromMirror(){
+  mirrorLoad().then(function(snap){
+    if(!snap){ mirrorState="empty"; if(countAll(snapshot())) mirrorSave(); renderStorageCard(); return; }
+    var here=countAll(snapshot()), there=countAll(snap);
+    mirrorState=there+" entries";
+    if(there>here){
+      R=snap.readings||[]; INS=snap.insulin||[]; MJ=snap.mounjaro||[];
+      if(snap.settings) S=Object.assign({},DEFAULTS,snap.settings);
+      if(!Array.isArray(S.insulins)||!S.insulins.length) S.insulins=DEF_INS.slice();
+      sortAll();
+      try{ DB.setItem(K_R,JSON.stringify(R)); DB.setItem(K_S,JSON.stringify(S));
+           DB.setItem(K_I,JSON.stringify(INS)); DB.setItem(K_M,JSON.stringify(MJ)); }catch(e){}
+      buildInsNames(); paintAll();
+      toast("Recovered "+(there-here)+" entries from the second copy");
+    }else if(there<here) mirrorSave();
+    renderStorageCard();
+  });
+}
+function askPersist(){
+  try{
+    if(navigator.storage&&navigator.storage.persisted)
+      navigator.storage.persisted().then(function(p){
+        persisted=p;
+        if(!p&&navigator.storage.persist) return navigator.storage.persist().then(function(g){ persisted=g; renderStorageCard(); });
+        renderStorageCard();
+      })["catch"](function(){});
+  }catch(e){}
+}
+function daysSince(ts){ return ts?Math.floor((Date.now()-ts)/86400000):null; }
+var nudgeHidden=false;
+function renderBackupNudge(){
+  var el=$("backupNudge"); if(!el) return;
+  var n=countAll(snapshot()), d=daysSince(backupAt);
+  var show=n&&!nudgeHidden&&(d===null||d>=7);
+  if(!show){ el.style.display="none"; return; }
+  el.style.display="";
+  el.innerHTML='<span>'+(d===null?"<b>No backup yet.</b> More → Download full backup"
+                                 :"<b>Backup is "+d+" days old.</b> More → Download full backup")+
+    '</span><button id="nudgeX" aria-label="Hide this reminder">×</button>';
+  $("nudgeX").onclick=function(){ nudgeHidden=true; renderBackupNudge(); };
+}
+function uid(){ return "x"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* ===================== slots ===================== */
+var TYPES=[
+  {id:"fasting",  label:"Fasting",              col:"F",   tag:"On waking",       cat:"pre",   hour:7,  min:0},
+  {id:"post_bf",  label:"2 hrs post breakfast", col:"B+2", tag:"After breakfast", cat:"post",  hour:10, min:30},
+  {id:"pre_lunch",label:"Pre-lunch",            col:"pL",  tag:"Before lunch",    cat:"pre",   hour:13, min:0},
+  {id:"post_lun", label:"2 hrs post lunch",     col:"L+2", tag:"After lunch",     cat:"post",  hour:15, min:30},
+  {id:"pre_din",  label:"Pre-dinner",           col:"pD",  tag:"Before dinner",   cat:"pre",   hour:19, min:30},
+  {id:"post_din", label:"2 hrs post dinner",    col:"D+2", tag:"After dinner",    cat:"post",  hour:22, min:0},
+  {id:"random",   label:"Random",               col:"R",   tag:"Any time",        cat:"random",hour:12, min:0}
+];
+var TMAP={},TIDX={};
+TYPES.forEach(function(t,i){ TMAP[t.id]=t; TIDX[t.id]=i; });
+
+/* insulin timing slots — the first three line up with glucose columns */
+var INS_SLOTS=[
+  {id:"fasting",  label:"Pre-breakfast", tag:"Morning",       hour:7,  min:15},
+  {id:"pre_lunch",label:"Pre-lunch",     tag:"Midday",        hour:13, min:10},
+  {id:"pre_din",  label:"Pre-dinner",    tag:"Evening",       hour:19, min:40},
+  {id:"bedtime",  label:"Bedtime",       tag:"Night",         hour:23, min:0},
+  {id:"other",    label:"Other / correction", tag:"Any time", hour:12, min:0}
+];
+var ISMAP={}, ISIDX={};
+INS_SLOTS.forEach(function(s,i){ ISMAP[s.id]=s; ISIDX[s.id]=i; });
+var SITES=["Abdomen L","Abdomen R","Thigh L","Thigh R","Arm L","Arm R"];
+var MJ_DOSES=[2.5,5,7.5,10,12.5,15];
+var INS_TYPE_LABEL={basal:"Basal",bolus:"Bolus",premix:"Premix"};
+
+function suggestType(d){
+  var h=d.getHours()+d.getMinutes()/60;
+  if(h>=3&&h<9.5) return "fasting";
+  if(h>=9.5&&h<11.5) return "post_bf";
+  if(h>=11.5&&h<13.5) return "pre_lunch";
+  if(h>=13.5&&h<17) return "post_lun";
+  if(h>=17&&h<20) return "pre_din";
+  if(h>=20&&h<23.5) return "post_din";
+  return "random";
+}
+function suggestInsSlot(d){
+  var h=d.getHours();
+  if(h<10) return "fasting";
+  if(h<15) return "pre_lunch";
+  if(h<21) return "pre_din";
+  return "bedtime";
+}
+
+/* ===================== dates ===================== */
+function pad(n){ return n<10?"0"+n:""+n; }
+function dayKeyOf(ts){ var d=new Date(ts); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function todayKey(){ return dayKeyOf(Date.now()); }
+function dateOf(dk){ var p=String(dk).split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
+function shiftDay(dk,n){ var d=dateOf(dk); d.setDate(d.getDate()+n); return dayKeyOf(d.getTime()); }
+function daysBetween(a,b){ return Math.round((dateOf(b).getTime()-dateOf(a).getTime())/86400000); }
+function daysAgo(dk){ return daysBetween(dk,todayKey()); }
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function fmtDay(dk){ var d=dateOf(dk); return d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear(); }
+function fmtShort(dk){ var d=dateOf(dk); return d.getDate()+" "+MON[d.getMonth()]; }
+function dayWord(dk){
+  if(dk===todayKey()) return "Today";
+  if(dk===shiftDay(todayKey(),-1)) return "Yesterday";
+  return DOW[dateOf(dk).getDay()]+", "+fmtDay(dk);
+}
+function tsOfBg(r){ var t=TMAP[r.t]||TYPES[6],d=dateOf(r.d); d.setHours(t.hour,t.min,0,0); return d.getTime(); }
+function tsOfIns(r){ var s=ISMAP[r.slot]||INS_SLOTS[4],d=dateOf(r.d); d.setHours(s.hour,s.min,0,0); return d.getTime(); }
+
+/* ===================== maths ===================== */
+function limitFor(id){ var t=TMAP[id]; return (t&&t.cat==="pre")?S.pre:S.post; }
+function state(id,v){ if(v<S.hypo) return "low"; if(v>S.vhigh) return "vhigh"; return v<=limitFor(id)?"ok":"high"; }
+var STATE_LABEL={low:"Low",ok:"In range",high:"Above target",vhigh:"High"};
+function eA1c(m){ return (m+46.7)/28.7; }
+function avg(a){ if(!a.length) return null; var s=0,i; for(i=0;i<a.length;i++) s+=a[i]; return s/a.length; }
+function vals(l){ return l.map(function(r){ return r.v; }); }
+function within(days){ return R.filter(function(r){ var g=daysAgo(r.d); return g>=0&&g<days; }); }
+function sortAll(){
+  R.sort(function(a,b){ return tsOfBg(a)-tsOfBg(b); });
+  INS.sort(function(a,b){ return tsOfIns(a)-tsOfIns(b); });
+  MJ.sort(function(a,b){ return dateOf(a.d)-dateOf(b.d); });
+}
+function weighted90(){
+  var b=[[],[],[]],i;
+  for(i=0;i<R.length;i++){ var g=daysAgo(R[i].d); if(g<0) g=0;
+    if(g<30) b[0].push(R[i].v); else if(g<60) b[1].push(R[i].v); else if(g<90) b[2].push(R[i].v); }
+  var w=[0.5,0.25,0.25],num=0,den=0;
+  for(i=0;i<3;i++) if(b[i].length){ num+=avg(b[i])*w[i]; den+=w[i]; }
+  if(!den) return null;
+  return {mean:num/den,n:b[0].length+b[1].length+b[2].length};
+}
+function mmol(v){ return (v/18.0182).toFixed(1); }
+function r1(n){ return Math.round(n*10)/10; }
+function fu(n){ return (Math.round(n*10)/10).toString().replace(/\.0$/,""); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+
+function insOnDay(dk){ return INS.filter(function(x){ return x.d===dk; }); }
+function insTotal(dk){ var l=insOnDay(dk),s=0,i; for(i=0;i<l.length;i++) s+=l[i].u; return s; }
+function insAtSlot(dk,slot){ var s=0; INS.forEach(function(x){ if(x.d===dk&&x.slot===slot) s+=x.u; }); return s; }
+function insName(id){ var p=S.insulins.filter(function(x){ return x.id===id; })[0]; return p?p.name:"Insulin"; }
+function insType(id){ var p=S.insulins.filter(function(x){ return x.id===id; })[0]; return p?p.type:"basal"; }
+function lastMj(onOrBefore){
+  var best=null;
+  MJ.forEach(function(m){ if(daysBetween(m.d,onOrBefore)>=0 && (!best||dateOf(m.d)>dateOf(best.d))) best=m; });
+  return best;
+}
+/* dose considered in effect for up to 10 days after an injection */
+function doseInEffect(dk){
+  var m=lastMj(dk);
+  if(!m) return null;
+  var gap=daysBetween(m.d,dk);
+  if(gap>10) return null;
+  return {mg:m.mg, since:gap, from:m.d};
+}
+
+/* ===================== drafts ===================== */
+var mode="bg";
+var day=todayKey();
+var dBg={digits:"",type:suggestType(new Date()),editing:null};
+var dIns={u:10,insId:(S.insulins[0]||{}).id,slot:suggestInsSlot(new Date()),site:"",editing:null};
+var dMj={mg:null,site:"",editing:null};
+var $=function(id){ return document.getElementById(id); };
+
+/* ===================== tabs ===================== */
+var ICONS={
+  add:'<path d="M12 5v14M5 12h14"/>',
+  book:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9.5h18M9 9.5V21M15 9.5V21"/>',
+  a1c:'<path d="M3 17.5 9 11l4 3.5L21 6"/><path d="M15 6h6v6"/>',
+  log:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+  more:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/>'
+};
+var TABS=[{id:"add",label:"Add"},{id:"book",label:"Book"},{id:"a1c",label:"Insights"},{id:"log",label:"Log"},{id:"more",label:"More"}];
+var current="add";
+function buildTabs(){
+  $("tabs").innerHTML=TABS.map(function(t){
+    return '<button role="tab" data-tab="'+t.id+'" aria-selected="'+(t.id===current)+'"><svg viewBox="0 0 24 24">'+ICONS[t.id]+'</svg>'+t.label+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("tabs").children,function(b){ b.onclick=function(){ go(b.getAttribute("data-tab")); }; });
+}
+function go(id){
+  current=id;
+  TABS.forEach(function(t){ $("v-"+t.id).classList.toggle("on",t.id===id); });
+  Array.prototype.forEach.call($("tabs").children,function(b){ b.setAttribute("aria-selected",String(b.getAttribute("data-tab")===id)); });
+  window.scrollTo(0,0);
+  if(id==="book") renderBook();
+  if(id==="a1c") renderInsights();
+  if(id==="log") renderLog();
+  if(id==="more") renderMore();
+}
+
+/* ===================== mode switch ===================== */
+function setMode(m){
+  mode=m;
+  Array.prototype.forEach.call($("modes").children,function(b){ b.setAttribute("aria-pressed",String(b.getAttribute("data-m")===m)); });
+  $("p-bg").classList.toggle("on",m==="bg");
+  $("p-ins").classList.toggle("on",m==="ins");
+  $("p-mj").classList.toggle("on",m==="mj");
+  $("siteWrap").style.display=(m==="bg")?"none":"";
+  var btn=$("saveBtn");
+  btn.className="btn wide"+(m==="ins"?" ins":(m==="mj"?" mj":""));
+  btn.textContent=m==="ins"?"Save insulin dose":"Save Mounjaro dose";
+  btn.style.display=(m==="bg")?"none":"";   /* the keypad's own SAVE key covers sugar */
+  if(m==="ins") buildInsNames();
+  if(m==="mj"){ buildMjDoses(); renderMjStatus(); }
+  renderSites(); paintAll();
+}
+Array.prototype.forEach.call($("modes").children,function(b){ b.onclick=function(){ setMode(b.getAttribute("data-m")); }; });
+
+/* ===================== sugar entry ===================== */
+var PAD_KEYS=["1","2","3","4","5","6","7","8","9","del","0","ok"];
+function buildPad(){
+  $("pad").innerHTML=PAD_KEYS.map(function(k){
+    if(k==="del") return '<button class="util" data-k="del" aria-label="Delete last digit">⌫</button>';
+    if(k==="ok") return '<button class="util go" data-k="ok">SAVE</button>';
+    return '<button data-k="'+k+'">'+k+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("pad").children,function(b){ b.onclick=function(){ padKey(b.getAttribute("data-k")); }; });
+}
+function padKey(k){
+  if(k==="del") dBg.digits=dBg.digits.slice(0,-1);
+  else if(k==="ok") return save();
+  else if(dBg.digits.length<3) dBg.digits+=k;
+  dBg.digits=dBg.digits.replace(/^0+/,"");
+  paintBg();
+}
+var SHORT={fasting:"Fasting",post_bf:"Bkfst&nbsp;+2",pre_lunch:"Pre-lunch",post_lun:"Lunch&nbsp;+2",
+           pre_din:"Pre-dinner",post_din:"Dinner&nbsp;+2",random:"Random"};
+var SHORT_INS={fasting:"Pre-bkfst",pre_lunch:"Pre-lunch",pre_din:"Pre-dinner",bedtime:"Bedtime",other:"Other"};
+function buildSlots(){
+  $("slotPicker").innerHTML=TYPES.map(function(t){
+    return '<button class="sl" data-t="'+t.id+'" aria-pressed="false" title="'+t.label+'">'+
+      '<span class="sn">'+SHORT[t.id]+'</span><span class="mark" data-mark="'+t.id+'"></span></button>';
+  }).join("");
+  Array.prototype.forEach.call($("slotPicker").children,function(b){
+    b.onclick=function(){ dBg.type=b.getAttribute("data-t"); paintBg(); };
+  });
+}
+function paintBg(){
+  var filled={};
+  R.forEach(function(r){ if(r.d===day) filled[r.t]=(filled[r.t]||0)+1; });
+  Array.prototype.forEach.call($("slotPicker").children,function(b){
+    var id=b.getAttribute("data-t");
+    b.setAttribute("aria-pressed",String(id===dBg.type));
+    var m=b.querySelector("[data-mark]");
+    m.textContent=filled[id]?"✓":"";
+    m.title=filled[id]?filled[id]+" already logged":"";
+  });
+  var v=parseInt(dBg.digits,10),d=$("disp");
+  d.textContent=dBg.digits||"––"; d.className="rv num";
+  $("mmol").textContent=""; $("verdict").textContent=""; $("verdict").className="verdict";
+  var ex=dBg.type!=="random"?R.filter(function(r){ return r.d===day&&r.t===dBg.type; })[0]:null;
+  $("slotHint").innerHTML=(dBg.editing?"Editing · ":"")+TMAP[dBg.type].label+" · "+dayWord(day)+
+    (ex&&!dBg.editing?' · <em>replaces '+ex.v+'</em>':'');
+  if(!isNaN(v)&&v>0){
+    var st=state(dBg.type,v);
+    d.className="rv num s-"+st;
+    $("mmol").textContent=mmol(v)+" mmol/L";
+    var e=$("verdict"); e.textContent=STATE_LABEL[st]; e.className="verdict s-"+st;
+  }
+}
+
+/* ===================== insulin entry ===================== */
+function buildInsNames(){
+  $("insNames").innerHTML=S.insulins.map(function(p){
+    return '<button class="chip k-ins" data-i="'+p.id+'" aria-pressed="false">'+esc(p.name)+' · '+INS_TYPE_LABEL[p.type]+'</button>';
+  }).join("")||'<p class="muted">No insulins set up yet. Add one under More.</p>';
+  Array.prototype.forEach.call($("insNames").children,function(b){
+    if(!b.getAttribute) return;
+    b.onclick=function(){ dIns.insId=b.getAttribute("data-i"); paintIns(); };
+  });
+  if(!S.insulins.some(function(p){ return p.id===dIns.insId; })) dIns.insId=(S.insulins[0]||{}).id;
+}
+function buildInsSlots(){
+  $("insSlots").innerHTML=INS_SLOTS.map(function(s){
+    return '<button class="sl k-ins" data-s="'+s.id+'" aria-pressed="false" title="'+s.label+'">'+
+      '<span class="sn">'+SHORT_INS[s.id]+'</span><span class="mark" data-ismark="'+s.id+'"></span></button>';
+  }).join("");
+  Array.prototype.forEach.call($("insSlots").children,function(b){
+    b.onclick=function(){ dIns.slot=b.getAttribute("data-s"); paintIns(); };
+  });
+}
+function paintIns(){
+  Array.prototype.forEach.call($("insNames").children,function(b){
+    if(b.setAttribute) b.setAttribute("aria-pressed",String(b.getAttribute("data-i")===dIns.insId));
+  });
+  Array.prototype.forEach.call($("insSlots").children,function(b){
+    var id=b.getAttribute("data-s");
+    b.setAttribute("aria-pressed",String(id===dIns.slot));
+    var u=insAtSlot(day,id), m=b.querySelector("[data-ismark]");
+    m.textContent=u?"✓":"";
+    m.title=u?fu(u)+"u logged":"";
+  });
+  $("insUnits").value=dIns.u;
+  $("insHint").textContent=(dIns.editing?"Editing · ":"")+insName(dIns.insId)+" · "+(ISMAP[dIns.slot]||{}).label+" · "+dayWord(day);
+  var tot=insTotal(day);
+  $("insEcho").textContent=fu(dIns.u)+" units of "+insName(dIns.insId)+
+    (tot?" · "+fu(tot)+"u already recorded on this day":"");
+}
+function bumpIns(n){
+  var v=parseFloat($("insUnits").value); if(isNaN(v)) v=0;
+  v=Math.round((v+n)*2)/2;
+  if(v<0) v=0; if(v>200) v=200;
+  dIns.u=v; paintIns();
+}
+$("insMinus").onclick=function(){ bumpIns(-1); };
+$("insPlus").onclick=function(){ bumpIns(1); };
+$("insUnits").addEventListener("input",function(){
+  var v=parseFloat($("insUnits").value);
+  dIns.u=isNaN(v)?0:v;
+  $("insEcho").textContent=fu(dIns.u)+" units of "+insName(dIns.insId);
+});
+
+/* ===================== mounjaro entry ===================== */
+function buildMjDoses(){
+  $("mjDoses").innerHTML=MJ_DOSES.map(function(m){
+    return '<button class="chip k-mj" data-mg="'+m+'" aria-pressed="false">'+m+' mg</button>';
+  }).join("");
+  Array.prototype.forEach.call($("mjDoses").children,function(b){
+    b.onclick=function(){ dMj.mg=parseFloat(b.getAttribute("data-mg")); paintMj(); };
+  });
+  if(dMj.mg===null){ var l=MJ.length?MJ[MJ.length-1]:null; if(l) dMj.mg=l.mg; }
+}
+function paintMj(){
+  Array.prototype.forEach.call($("mjDoses").children,function(b){
+    b.setAttribute("aria-pressed",String(parseFloat(b.getAttribute("data-mg"))===dMj.mg));
+  });
+}
+function renderMjStatus(){
+  var el=$("mjStatus");
+  if(!MJ.length){ el.innerHTML="<b>No Mounjaro doses recorded yet.</b> Record each weekly injection and the app will track your dose level against your sugars."; return; }
+  var last=MJ[MJ.length-1], since=daysAgo(last.d);
+  var due=shiftDay(last.d,S.mjEvery), left=daysBetween(todayKey(),due);
+  var run=0,i;
+  for(i=MJ.length-1;i>=0;i--){ if(MJ[i].mg===last.mg) run++; else break; }
+  var dueTxt = left>1 ? ("next due "+DOW[dateOf(due).getDay()]+" "+fmtShort(due)+", in "+left+" days")
+             : left===1 ? ("next due tomorrow, "+fmtShort(due))
+             : left===0 ? "<b>next dose is due today</b>"
+             : ("<b>"+Math.abs(left)+" day"+(Math.abs(left)===1?"":"s")+" past the usual "+S.mjEvery+"-day gap</b>");
+  el.innerHTML="<b>"+fu(last.mg)+" mg</b> injected "+(since===0?"today":since===1?"yesterday":since+" days ago")+
+    " ("+fmtShort(last.d)+") · "+dueTxt+"<br>"+run+" week"+(run===1?"":"s")+" at this dose.";
+}
+
+/* ===================== shared footer ===================== */
+function renderSites(){
+  $("siteChips").innerHTML=SITES.map(function(s){
+    return '<button class="chip '+(mode==="mj"?"k-mj":"k-ins")+'" data-site="'+s+'" aria-pressed="false">'+s+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("siteChips").children,function(b){
+    b.onclick=function(){
+      var s=b.getAttribute("data-site");
+      if(mode==="ins") dIns.site=(dIns.site===s?"":s); else dMj.site=(dMj.site===s?"":s);
+      paintSites();
+    };
+  });
+  paintSites();
+}
+function paintSites(){
+  var cur=mode==="ins"?dIns.site:dMj.site;
+  Array.prototype.forEach.call($("siteChips").children,function(b){
+    b.setAttribute("aria-pressed",String(b.getAttribute("data-site")===cur&&!!cur));
+  });
+}
+function paintAll(){
+  $("inDate").value=day;
+  $("dayWord").textContent=dayWord(day);
+  paintBg();
+  if($("insSlots").children.length) paintIns();
+  if($("mjDoses").children.length) paintMj();
+  paintSites();
+  renderToday();
+  renderStamp();
+}
+$("dPrev").onclick=function(){ day=shiftDay(day,-1); paintAll(); };
+$("dNext").onclick=function(){ if(daysAgo(day)<=0){ toast("Already on today"); return; } day=shiftDay(day,1); paintAll(); };
+$("inDate").addEventListener("change",function(){
+  if(!$("inDate").value){ $("inDate").value=day; return; }
+  day=$("inDate").value; paintAll();
+});
+$("saveBtn").onclick=function(){ save(); };
+$("noteToggle").onclick=function(){
+  var open=$("noteWrap").style.display==="none";
+  $("noteWrap").style.display=open?"":"none";
+  $("noteToggle").setAttribute("aria-pressed",String(open));
+  if(open) $("inNote").focus();
+};
+
+/* ===================== save ===================== */
+function save(){
+  if(daysAgo(day)<0){ toast("That date hasn't happened yet"); return; }
+  var note=$("inNote").value.trim();
+
+  if(mode==="bg"){
+    var v=parseInt(dBg.digits,10);
+    if(isNaN(v)||v<10||v>900){ toast("Enter a value between 10 and 900 mg/dL"); return; }
+    if(dBg.editing){
+      var i=R.findIndex(function(r){ return r.id===dBg.editing; });
+      if(i>-1){ R[i].v=v; R[i].t=dBg.type; R[i].d=day; R[i].note=note; }
+      toast("Reading updated");
+    }else{
+      var ex=dBg.type==="random"?-1:R.findIndex(function(r){ return r.d===day&&r.t===dBg.type; });
+      if(ex>-1){ var was=R[ex].v; R[ex].v=v; R[ex].note=note; toast(TMAP[dBg.type].label+" changed from "+was+" to "+v); }
+      else { R.push({id:uid(),d:day,t:dBg.type,v:v,note:note,at:Date.now()}); toast(v+" mg/dL saved · "+TMAP[dBg.type].label); }
+    }
+    dBg={digits:"",type:suggestType(new Date()),editing:null};
+
+  }else if(mode==="ins"){
+    var u=parseFloat($("insUnits").value);
+    if(isNaN(u)||u<=0||u>200){ toast("Enter between 0.5 and 200 units"); return; }
+    u=Math.round(u*2)/2;
+    if(!dIns.insId){ toast("Add an insulin under More first"); return; }
+    if(dIns.editing){
+      var j=INS.findIndex(function(r){ return r.id===dIns.editing; });
+      if(j>-1){ INS[j].u=u; INS[j].insId=dIns.insId; INS[j].slot=dIns.slot; INS[j].d=day; INS[j].site=dIns.site; INS[j].note=note; }
+      toast("Dose updated");
+    }else{
+      INS.push({id:uid(),d:day,slot:dIns.slot,insId:dIns.insId,u:u,site:dIns.site,note:note,at:Date.now()});
+      toast(fu(u)+"u "+insName(dIns.insId)+" saved");
+    }
+    dIns={u:u,insId:dIns.insId,slot:suggestInsSlot(new Date()),site:"",editing:null};
+
+  }else{
+    if(!dMj.mg){ toast("Pick the dose you injected"); return; }
+    if(dMj.editing){
+      var k=MJ.findIndex(function(r){ return r.id===dMj.editing; });
+      if(k>-1){ MJ[k].mg=dMj.mg; MJ[k].d=day; MJ[k].site=dMj.site; MJ[k].note=note; }
+      toast("Mounjaro dose updated");
+    }else{
+      var dup=MJ.findIndex(function(r){ return r.d===day; });
+      if(dup>-1){ MJ[dup].mg=dMj.mg; MJ[dup].site=dMj.site; MJ[dup].note=note; toast("Dose for "+fmtShort(day)+" replaced"); }
+      else { MJ.push({id:uid(),d:day,mg:dMj.mg,site:dMj.site,note:note,at:Date.now()}); toast(fu(dMj.mg)+" mg Mounjaro saved"); }
+    }
+    dMj={mg:dMj.mg,site:"",editing:null};
+    renderMjStatus();
+  }
+
+  $("inNote").value="";
+  sortAll(); persist(); paintAll();
+}
+
+/* ===================== today card ===================== */
+function dayItems(dk){
+  var out=[];
+  R.forEach(function(r){ if(r.d===dk) out.push({k:"bg",r:r,o:TIDX[r.t]*10+1}); });
+  INS.forEach(function(r){ if(r.d===dk) out.push({k:"ins",r:r,o:ISIDX[r.slot]*10+(r.slot==="bedtime"?65:0)}); });
+  MJ.forEach(function(r){ if(r.d===dk) out.push({k:"mj",r:r,o:-5}); });
+  out.sort(function(a,b){ return a.o-b.o||((a.r.at||0)-(b.r.at||0)); });
+  return out;
+}
+function renderToday(){
+  var items=dayItems(day), box=$("todayCard");
+  if(!items.length){
+    var blank=!countAll(snapshot());
+    box.innerHTML='<p class="eyebrow">'+dayWord(day)+'</p><div class="empty-state" style="padding:22px 8px"><p>'+
+      (blank
+        ? 'No records at all on this device. If you had readings here before, this browser has cleared its site storage — open <b>More → Restore from backup</b> and load your backup file.'
+        : 'Nothing logged for this day yet.')+'</p></div>';
+    return;
+  }
+  var bg=items.filter(function(x){ return x.k==="bg"; }).map(function(x){ return x.r.v; });
+  var head=dayWord(day);
+  if(bg.length){ var m=avg(bg); head+=" · avg "+Math.round(m)+" mg/dL · day eHbA1c "+r1(eA1c(m)).toFixed(1)+"%"; }
+  var tu=insTotal(day);
+  if(tu) head+=" · "+fu(tu)+"u insulin";
+  box.innerHTML='<p class="eyebrow">'+head+'</p>'+items.map(itemHTML).join("");
+  wireEntries(box);
+}
+function itemHTML(x){
+  var r=x.r;
+  if(x.k==="bg"){
+    var st=state(r.t,r.v);
+    return '<button class="entry" data-k="bg" data-id="'+r.id+'" style="border-left-color:var(--s-'+st+')">'+
+      '<span class="dot" style="background:var(--s-'+st+')"></span>'+
+      '<span><span class="lbl">'+TMAP[r.t].label+'</span><br><span class="tm">'+(r.note?esc(r.note):TMAP[r.t].tag)+'</span></span>'+
+      '<span class="v num s-'+st+'">'+r.v+'<span class="u">mg/dL</span></span></button>';
+  }
+  if(x.k==="ins"){
+    var sub=[(ISMAP[r.slot]||{}).label, INS_TYPE_LABEL[insType(r.insId)], r.site, r.note].filter(Boolean).map(esc).join(" · ");
+    return '<button class="entry" data-k="ins" data-id="'+r.id+'" style="border-left-color:var(--ins)">'+
+      '<span class="dot" style="background:var(--ins)"></span>'+
+      '<span><span class="lbl">'+esc(insName(r.insId))+'</span><br><span class="tm">'+sub+'</span></span>'+
+      '<span class="v num" style="color:var(--ins)">'+fu(r.u)+'<span class="u">units</span></span></button>';
+  }
+  var s2=["Weekly injection", r.site, r.note].filter(Boolean).map(esc).join(" · ");
+  return '<button class="entry" data-k="mj" data-id="'+r.id+'" style="border-left-color:var(--mj)">'+
+    '<span class="dot" style="background:var(--mj)"></span>'+
+    '<span><span class="lbl">Mounjaro</span><br><span class="tm">'+s2+'</span></span>'+
+    '<span class="v num" style="color:var(--mj)">'+fu(r.mg)+'<span class="u">mg</span></span></button>';
+}
+function wireEntries(scope){
+  Array.prototype.forEach.call(scope.querySelectorAll(".entry"),function(b){
+    b.onclick=function(){ openSheet(b.getAttribute("data-k"),b.getAttribute("data-id")); };
+  });
+}
+
+/* ===================== edit sheet ===================== */
+function openSheet(kind,id){
+  var body=$("sheetBody"),rec,html;
+  if(kind==="bg"){
+    rec=R.find(function(x){ return x.id===id; }); if(!rec) return;
+    var st=state(rec.t,rec.v);
+    html='<p class="eyebrow">'+TMAP[rec.t].label+' · '+dayWord(rec.d)+'</p>'+
+      '<div class="readout"><div class="big num s-'+st+'">'+rec.v+'</div><div class="unit">mg/dL</div></div>'+
+      '<div class="mmol num">'+mmol(rec.v)+' mmol/L</div>'+
+      (rec.note?'<p class="muted" style="text-align:center;margin-top:8px">'+esc(rec.note)+'</p>':'')+
+      '<div class="verdict s-'+st+'">'+STATE_LABEL[st]+'</div>';
+  }else if(kind==="ins"){
+    rec=INS.find(function(x){ return x.id===id; }); if(!rec) return;
+    html='<p class="eyebrow">'+esc(insName(rec.insId))+' · '+dayWord(rec.d)+'</p>'+
+      '<div class="readout"><div class="big num" style="color:var(--ins)">'+fu(rec.u)+'</div><div class="unit">units</div></div>'+
+      '<div class="mmol">'+[(ISMAP[rec.slot]||{}).label,INS_TYPE_LABEL[insType(rec.insId)],rec.site].filter(Boolean).map(esc).join(" · ")+'</div>'+
+      (rec.note?'<p class="muted" style="text-align:center;margin-top:8px">'+esc(rec.note)+'</p>':'');
+  }else{
+    rec=MJ.find(function(x){ return x.id===id; }); if(!rec) return;
+    html='<p class="eyebrow">Mounjaro · '+dayWord(rec.d)+'</p>'+
+      '<div class="readout"><div class="big num" style="color:var(--mj)">'+fu(rec.mg)+'</div><div class="unit">mg</div></div>'+
+      '<div class="mmol">'+(rec.site?esc(rec.site)+' · ':'')+'weekly injection</div>'+
+      (rec.note?'<p class="muted" style="text-align:center;margin-top:8px">'+esc(rec.note)+'</p>':'');
+  }
+  body.innerHTML=html+
+    '<button class="btn wide" id="sEdit" style="margin-top:18px">Edit this entry</button>'+
+    '<button class="btn ghost wide" id="sDel" style="margin-top:9px;color:var(--s-vhigh)">Delete</button>'+
+    '<button class="btn ghost wide" id="sClose" style="margin-top:9px">Close</button>';
+  $("sEdit").onclick=function(){
+    day=rec.d;
+    if(kind==="bg"){ dBg={digits:String(rec.v),type:rec.t,editing:rec.id}; setMode("bg"); }
+    else if(kind==="ins"){ dIns={u:rec.u,insId:rec.insId,slot:rec.slot,site:rec.site||"",editing:rec.id}; setMode("ins"); }
+    else { dMj={mg:rec.mg,site:rec.site||"",editing:rec.id}; setMode("mj"); }
+    $("inNote").value=rec.note||"";
+    closeSheet(); go("add"); paintAll();
+  };
+  $("sDel").onclick=function(){
+    if(kind==="bg") R=R.filter(function(x){ return x.id!==id; });
+    else if(kind==="ins") INS=INS.filter(function(x){ return x.id!==id; });
+    else MJ=MJ.filter(function(x){ return x.id!==id; });
+    persist(); closeSheet(); toast("Entry deleted"); paintAll();
+    if(current==="log") renderLog();
+    if(current==="book") renderBook();
+    if(current==="a1c") renderInsights();
+    if(mode==="mj") renderMjStatus();
+  };
+  $("sClose").onclick=closeSheet;
+  $("scrim").classList.add("on"); $("sheet").classList.add("on");
+}
+function closeSheet(){ $("scrim").classList.remove("on"); $("sheet").classList.remove("on"); }
+$("scrim").onclick=closeSheet;
+document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeSheet(); });
+
+/* ===================== book ===================== */
+var bookMonth=new Date(); bookMonth.setDate(1);
+function renderBook(){
+  var y=bookMonth.getFullYear(),m=bookMonth.getMonth();
+  $("bookTitle").textContent=MON[m]+" "+y;
+  var dim=new Date(y,m+1,0).getDate(),tk=todayKey();
+  var anyIns=INS.length>0;
+
+  var cols='<col style="width:12%">'+TYPES.map(function(){ return '<col style="width:'+(anyIns?10:12.5)+'%">'; }).join("")+(anyIns?'<col style="width:11%">':'');
+  var head='<tr><th class="d">Day</th>'+TYPES.map(function(t){ return '<th>'+t.col+'</th>'; }).join("")+(anyIns?'<th style="color:var(--ins)">U</th>':'')+'</tr>';
+  var rows="";
+  for(var dd=dim; dd>=1; dd--){
+    var dk=y+"-"+pad(m+1)+"-"+pad(dd);
+    if(daysAgo(dk)<0) continue;
+    var cells="";
+    TYPES.forEach(function(t){
+      var arr=R.filter(function(r){ return r.d===dk&&r.t===t.id; });
+      var u=insAtSlot(dk,t.id);
+      var ub=u?'<span class="ub">'+fu(u)+'u</span>':"";
+      if(!arr.length){
+        cells+='<td class="c"><div class="cell empty'+(u?" hasu":"")+'">'+ub+'</div></td>';
+        return;
+      }
+      arr.sort(function(a,b){ return (a.at||0)-(b.at||0); });
+      var r=arr[arr.length-1],st=state(r.t,r.v);
+      cells+='<td class="c"><button class="cell bg-'+st+' s-'+st+'" data-k="bg" data-id="'+r.id+'" style="border-color:var(--s-'+st+')">'+
+        r.v+(arr.length>1?'<span class="more">+'+(arr.length-1)+'</span>':'')+ub+'</button></td>';
+    });
+    if(anyIns){
+      var tot=insTotal(dk);
+      cells+='<td class="c"><div class="cell utot">'+(tot?fu(tot):"")+'</div></td>';
+    }
+    var mjd=MJ.filter(function(x){ return x.d===dk; })[0];
+    rows+='<tr><td class="d"'+(dk===tk?' style="color:var(--accent)"':'')+'>'+pad(dd)+
+      (mjd?'<sup title="Mounjaro '+fu(mjd.mg)+' mg">M</sup>':'')+
+      '<small>'+DOW[dateOf(dk).getDay()]+'</small></td>'+cells+'</tr>';
+  }
+  $("book").innerHTML=rows?'<table class="book"><colgroup>'+cols+'</colgroup>'+head+rows+'</table>'
+    :'<div class="empty-state"><p>Nothing recorded in '+MON[m]+'. Use the arrows to look at another month.</p></div>';
+  $("bookKey").innerHTML=TYPES.map(function(t){ return '<b>'+t.col+'</b> '+t.label; }).join(" &nbsp;·&nbsp; ")+
+    (anyIns?' &nbsp;·&nbsp; <b>U</b> total units that day &nbsp;·&nbsp; small purple figures are units taken at that slot':'')+
+    (MJ.length?' &nbsp;·&nbsp; <b style="color:var(--mj)">M</b> Mounjaro injection day':'');
+
+  Array.prototype.forEach.call($("book").querySelectorAll(".cell[data-id]"),function(b){
+    b.onclick=function(){ openSheet(b.getAttribute("data-k"),b.getAttribute("data-id")); };
+  });
+
+  var mr=R.filter(function(r){ var d=dateOf(r.d); return d.getFullYear()===y&&d.getMonth()===m; });
+  var box=$("monthSummary");
+  if(!mr.length){ box.innerHTML='<p class="eyebrow">'+MON[m]+' summary</p><p class="muted">No readings this month.</p>'; return; }
+  var mn=avg(vals(mr)),c={low:0,ok:0,high:0,vhigh:0},daysSet={};
+  mr.forEach(function(r){ c[state(r.t,r.v)]++; daysSet[r.d]=1; });
+  var insDays={},insSum=0;
+  INS.forEach(function(x){ var d=dateOf(x.d); if(d.getFullYear()===y&&d.getMonth()===m){ insDays[x.d]=1; insSum+=x.u; } });
+  var nInsDays=Object.keys(insDays).length;
+  box.innerHTML='<p class="eyebrow">'+MON[m]+' summary</p><div class="tiles">'+
+    tile("Readings",mr.length,Object.keys(daysSet).length+" of "+dim+" days logged")+
+    tile("Average",Math.round(mn),mmol(mn)+" mmol/L")+
+    tile("Month eHbA1c",r1(eA1c(mn)).toFixed(1)+"%","from this month only")+
+    tile("In range",Math.round(c.ok/mr.length*100)+"%",c.ok+" of "+mr.length)+
+    (nInsDays?tile("Insulin / day",fu(insSum/nInsDays)+"u","across "+nInsDays+" days"):"")+
+    '</div>';
+}
+function tile(k,v,n){ return '<div class="tile"><div class="k">'+k+'</div><div class="v num">'+v+'</div><div class="n">'+n+'</div></div>'; }
+$("bookPrev").onclick=function(){ bookMonth.setMonth(bookMonth.getMonth()-1); renderBook(); };
+$("bookNext").onclick=function(){ bookMonth.setMonth(bookMonth.getMonth()+1); renderBook(); };
+
+/* ===================== insights ===================== */
+function renderInsights(){
+  if(!R.length){
+    $("a1cMain").innerHTML='––<span class="pct">%</span>';
+    $("a1cSub").textContent="Add a few readings and the estimate appears here.";
+    $("a1cTiles").innerHTML=""; $("chartA1c").innerHTML=""; $("chartScatter").innerHTML="";
+    $("tirBar").innerHTML=""; $("tirLegend").innerHTML=""; $("typeStats").innerHTML=""; $("chartA1cNote").textContent="";
+    $("mjCard").style.display="none"; $("insCard").style.display="none";
+    return;
+  }
+  var mean=avg(vals(R)),a=eA1c(mean);
+  var gs=a<=S.a1cGoal?"ok":(a<=S.a1cGoal+1?"high":"vhigh");
+  $("a1cMain").innerHTML='<span class="s-'+gs+'">'+r1(a).toFixed(1)+'<span class="pct">%</span></span>';
+  $("a1cSub").innerHTML=R.length+" readings since "+fmtDay(R[0].d)+
+    "<br>Average glucose "+Math.round(mean)+" mg/dL · "+mmol(mean)+" mmol/L<br>Your goal: "+r1(S.a1cGoal).toFixed(1)+"%";
+  var w=weighted90();
+  var mk=function(days){ var s=within(days),m=avg(vals(s));
+    return m===null?{v:"––",n:"no readings"}:{v:r1(eA1c(m)).toFixed(1)+"%",n:s.length+" readings · avg "+Math.round(m)}; };
+  var t7=mk(7),t14=mk(14),t30=mk(30);
+  $("a1cTiles").innerHTML=tile("Last 7 days",t7.v,t7.n)+tile("Last 14 days",t14.v,t14.n)+tile("Last 30 days",t30.v,t30.n)+
+    tile("90-day weighted",w?r1(eA1c(w.mean)).toFixed(1)+"%":"––",w?w.n+" readings · closest to a lab test":"no readings");
+  drawCumulative(); drawMounjaro(); drawInsulin(); drawScatter(); drawTIR(); drawTypeStats();
+}
+function cumulativeSeries(){
+  var out=[],sum=0,n=0,sorted=R.slice().sort(function(x,y){ return tsOfBg(x)-tsOfBg(y); });
+  for(var i=0;i<sorted.length;i++){
+    sum+=sorted[i].v; n++;
+    var p={day:sorted[i].d,x:dateOf(sorted[i].d).getTime(),a1c:eA1c(sum/n)};
+    var last=out[out.length-1];
+    if(last&&last.day===p.day) out[out.length-1]=p; else out.push(p);
+  }
+  return out;
+}
+function drawCumulative(){
+  var ser=cumulativeSeries();
+  if(ser.length<2){ $("chartA1c").innerHTML='<p class="muted">Two or more days of readings are needed to draw the trend.</p>'; $("chartA1cNote").textContent=""; return; }
+  var W=340,H=170,L=30,Rp=6,T=10,B=22;
+  var av=ser.map(function(p){ return p.a1c; });
+  var lo=Math.min.apply(null,av.concat([S.a1cGoal])),hi=Math.max.apply(null,av.concat([S.a1cGoal]));
+  var py=Math.max(0.35,(hi-lo)*0.25); lo=Math.floor((lo-py)*10)/10; hi=Math.ceil((hi+py)*10)/10;
+  var x0=ser[0].x,x1=ser[ser.length-1].x; if(x1===x0) x1=x0+86400000;
+  var X=function(t){ return L+(t-x0)/(x1-x0)*(W-L-Rp); };
+  var Y=function(v){ return T+(hi-v)/(hi-lo)*(H-T-B); };
+  var g="",i;
+  for(i=0;i<=4;i++){ var vv=lo+(hi-lo)*i/4,yy=Y(vv);
+    g+='<line x1="'+L+'" y1="'+yy+'" x2="'+W+'" y2="'+yy+'" stroke="var(--rule-soft)"/>'+
+       '<text class="axis" x="'+(L-5)+'" y="'+(yy+3)+'" text-anchor="end">'+vv.toFixed(1)+'</text>'; }
+  var gy=Y(S.a1cGoal);
+  if(gy>T-2&&gy<H-B+2) g+='<line x1="'+L+'" y1="'+gy+'" x2="'+W+'" y2="'+gy+'" stroke="var(--s-ok)" stroke-width="1.4" stroke-dasharray="5 4"/>'+
+    '<text class="axis" x="'+W+'" y="'+(gy-4)+'" text-anchor="end" style="fill:var(--s-ok)">GOAL '+r1(S.a1cGoal).toFixed(1)+'%</text>';
+  /* mark Mounjaro injections on the timeline */
+  MJ.forEach(function(mm){
+    var t=dateOf(mm.d).getTime(); if(t<x0||t>x1) return;
+    g+='<line x1="'+X(t).toFixed(1)+'" y1="'+T+'" x2="'+X(t).toFixed(1)+'" y2="'+(H-B)+'" stroke="var(--mj)" stroke-width="1" opacity=".35"/>';
+  });
+  var d=ser.map(function(p,ix){ return (ix?"L":"M")+X(p.x).toFixed(1)+" "+Y(p.a1c).toFixed(1); }).join(" ");
+  var last=ser[ser.length-1];
+  g+='<path d="'+d+' L'+X(last.x).toFixed(1)+' '+(H-B)+' L'+X(ser[0].x).toFixed(1)+' '+(H-B)+' Z" fill="var(--accent)" opacity=".08"/>';
+  g+='<path d="'+d+'" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+  g+='<circle cx="'+X(last.x).toFixed(1)+'" cy="'+Y(last.a1c).toFixed(1)+'" r="4.5" fill="var(--accent)"/>';
+  g+='<text class="axis" x="'+L+'" y="'+(H-6)+'">'+fmtDay(ser[0].day)+'</text>';
+  g+='<text class="axis" x="'+W+'" y="'+(H-6)+'" text-anchor="end">'+fmtDay(last.day)+'</text>';
+  $("chartA1c").innerHTML='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Cumulative estimated HbA1c trend">'+g+'</svg>';
+  var delta=last.a1c-ser[0].a1c;
+  $("chartA1cNote").textContent="Each point uses every reading up to that day. Since "+fmtDay(ser[0].day)+" it has moved "+
+    (delta>=0?"up ":"down ")+Math.abs(r1(delta)).toFixed(1)+" points, to "+r1(last.a1c).toFixed(1)+"%."+
+    (MJ.length?" The faint green lines mark Mounjaro injections.":"");
+}
+
+/* ---- Mounjaro: sugar by dose level, and across the week ---- */
+function drawMounjaro(){
+  if(!MJ.length){ $("mjCard").style.display="none"; return; }
+  $("mjCard").style.display="";
+  var byDose={},week=[[],[],[],[],[],[],[]];
+  R.forEach(function(r){
+    var e=doseInEffect(r.d); if(!e) return;
+    var k=String(e.mg);
+    byDose[k]=byDose[k]||{mg:e.mg,v:[],days:{}};
+    byDose[k].v.push(r.v); byDose[k].days[r.d]=1;
+    if(e.since>=0&&e.since<=6) week[e.since].push(r.v);
+  });
+  var keys=Object.keys(byDose).sort(function(a,b){ return parseFloat(a)-parseFloat(b); });
+  if(!keys.length){
+    $("mjByDose").innerHTML='<tr><td style="border:0;color:var(--ink-3);font-weight:600">No sugar readings fall inside a dose week yet.</td></tr>';
+    $("mjWeek").innerHTML=""; $("mjWeekNote").textContent=""; return;
+  }
+  $("mjByDose").innerHTML='<tr><th>Dose</th><th>Days</th><th>n</th><th>Avg</th><th>eA1c</th></tr>'+
+    keys.map(function(k){
+      var o=byDose[k],m=avg(o.v);
+      return '<tr><td style="color:var(--mj)">'+fu(o.mg)+' mg</td><td>'+Object.keys(o.days).length+'</td><td>'+o.v.length+
+        '</td><td>'+Math.round(m)+'</td><td>'+r1(eA1c(m)).toFixed(1)+'%</td></tr>';
+    }).join("");
+
+  var have=week.filter(function(b){ return b.length; }).length;
+  if(have<3){ $("mjWeek").innerHTML='<p class="muted">Not enough days covered yet to show the within-week pattern.</p>'; $("mjWeekNote").textContent=""; return; }
+  var W=340,H=140,L=30,Rp=6,T=10,B=24;
+  var means=week.map(function(b){ return b.length?avg(b):null; });
+  var got=means.filter(function(x){ return x!==null; });
+  var lo=Math.min.apply(null,got)-12,hi=Math.max.apply(null,got)+12;
+  if(hi-lo<40){ lo-=15; hi+=15; }
+  var Y=function(v){ return T+(hi-v)/(hi-lo)*(H-T-B); };
+  var bw=(W-L-Rp)/7;
+  var g="",i;
+  for(i=0;i<=2;i++){ var vv=lo+(hi-lo)*i/2,yy=Y(vv);
+    g+='<line x1="'+L+'" y1="'+yy+'" x2="'+W+'" y2="'+yy+'" stroke="var(--rule-soft)"/>'+
+       '<text class="axis" x="'+(L-5)+'" y="'+(yy+3)+'" text-anchor="end">'+Math.round(vv)+'</text>'; }
+  for(i=0;i<7;i++){
+    var cx=L+bw*i+bw/2;
+    if(means[i]!==null){
+      var h=(H-B)-Y(means[i]);
+      g+='<rect x="'+(cx-bw*0.33).toFixed(1)+'" y="'+Y(means[i]).toFixed(1)+'" width="'+(bw*0.66).toFixed(1)+
+         '" height="'+Math.max(1,h).toFixed(1)+'" rx="3" fill="var(--mj)" opacity="'+(0.35+0.09*i).toFixed(2)+'"/>'+
+         '<text class="axis" x="'+cx.toFixed(1)+'" y="'+(Y(means[i])-4).toFixed(1)+'" text-anchor="middle">'+Math.round(means[i])+'</text>';
+    }
+    g+='<text class="axis" x="'+cx.toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+(i===0?"inj":"+"+i)+'</text>';
+  }
+  $("mjWeek").innerHTML='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Average glucose by day after injection">'+g+'</svg>';
+  var first=means[0],lastIdx=-1;
+  for(i=6;i>=0;i--){ if(means[i]!==null){ lastIdx=i; break; } }
+  var note="Average sugar on each day after an injection — injection day, then +1 to +6.";
+  if(first!==null&&lastIdx>3&&means[lastIdx]!==null){
+    var diff=Math.round(means[lastIdx]-first);
+    note+=" Right now day +"+lastIdx+" runs "+Math.abs(diff)+" mg/dL "+(diff>=0?"higher":"lower")+" than injection day.";
+  }
+  note+=" If the later days climb, that is worth showing your doctor rather than acting on.";
+  $("mjWeekNote").textContent=note;
+}
+
+/* ---- Insulin: units vs daily average ---- */
+function drawInsulin(){
+  if(!INS.length){ $("insCard").style.display="none"; return; }
+  $("insCard").style.display="";
+  var days=[],k,dk=shiftDay(todayKey(),-59);
+  for(k=0;k<60;k++){ days.push(dk); dk=shiftDay(dk,1); }
+  var series=days.map(function(d){
+    var rs=R.filter(function(r){ return r.d===d; });
+    return {d:d,u:insTotal(d),g:rs.length?avg(vals(rs)):null};
+  });
+  var anyU=series.some(function(s){ return s.u>0; });
+  if(!anyU){ $("chartIns").innerHTML='<p class="muted">No insulin recorded in the last 60 days.</p>'; }
+  else{
+    var W=340,H=170,L=30,Rp=26,T=10,B=22;
+    var gs=series.map(function(s){ return s.g; }).filter(function(x){ return x!==null; });
+    var glo=gs.length?Math.min.apply(null,gs)-20:60, ghi=gs.length?Math.max.apply(null,gs)+20:250;
+    var umax=Math.max.apply(null,series.map(function(s){ return s.u; }))||1;
+    var YG=function(v){ return T+(ghi-v)/(ghi-glo)*(H-T-B); };
+    var YU=function(v){ return (H-B)-(v/(umax*1.15))*(H-T-B); };
+    var bw=(W-L-Rp)/60;
+    var g="",i;
+    for(i=0;i<=3;i++){ var vv=glo+(ghi-glo)*i/3,yy=YG(vv);
+      g+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-Rp)+'" y2="'+yy+'" stroke="var(--rule-soft)"/>'+
+         '<text class="axis" x="'+(L-5)+'" y="'+(yy+3)+'" text-anchor="end">'+Math.round(vv)+'</text>'; }
+    series.forEach(function(s,ix){
+      if(!s.u) return;
+      var x=L+bw*ix;
+      g+='<rect x="'+x.toFixed(1)+'" y="'+YU(s.u).toFixed(1)+'" width="'+Math.max(1.4,bw*0.72).toFixed(1)+
+         '" height="'+Math.max(0.8,(H-B)-YU(s.u)).toFixed(1)+'" fill="var(--ins)" opacity=".4"/>';
+    });
+    var path="",open=false;
+    series.forEach(function(s,ix){
+      if(s.g===null){ open=false; return; }
+      var x=L+bw*ix+bw/2;
+      path+=(open?"L":"M")+x.toFixed(1)+" "+YG(s.g).toFixed(1)+" "; open=true;
+    });
+    g+='<path d="'+path+'" fill="none" stroke="var(--accent)" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>';
+    g+='<text class="axis" x="'+(W-Rp+5)+'" y="'+(H-B)+'" style="fill:var(--ins)">0u</text>';
+    g+='<text class="axis" x="'+(W-Rp+5)+'" y="'+(T+8)+'" style="fill:var(--ins)">'+fu(umax)+'u</text>';
+    g+='<text class="axis" x="'+L+'" y="'+(H-6)+'">'+fmtShort(series[0].d)+'</text>';
+    g+='<text class="axis" x="'+(W-Rp)+'" y="'+(H-6)+'" text-anchor="end">today</text>';
+    $("chartIns").innerHTML='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Daily insulin units and daily average glucose">'+g+'</svg>';
+  }
+
+  var tdd=function(n){
+    var tot=0,ds={},i2,d2=todayKey();
+    for(i2=0;i2<n;i2++){ var t=insTotal(d2); if(t){ tot+=t; ds[d2]=1; } d2=shiftDay(d2,-1); }
+    var nd=Object.keys(ds).length;
+    return nd?{v:fu(tot/nd)+"u",n:"average over "+nd+" day"+(nd===1?"":"s")}:{v:"––",n:"no doses"};
+  };
+  var a7=tdd(7),a30=tdd(30);
+  var basal=0,bolus=0;
+  INS.forEach(function(x){ if(daysAgo(x.d)<30&&daysAgo(x.d)>=0){ var t=insType(x.insId); if(t==="bolus") bolus+=x.u; else basal+=x.u; } });
+  var split=(basal+bolus)?Math.round(basal/(basal+bolus)*100)+"%":"––";
+  $("insTiles").innerHTML=tile("Units / day · 7d",a7.v,a7.n)+tile("Units / day · 30d",a30.v,a30.n)+
+    tile("Basal share · 30d",split,"basal and premix vs bolus")+
+    tile("Doses logged",INS.length,"since "+fmtShort(INS[0].d));
+
+  var byName={};
+  INS.forEach(function(x){ if(daysAgo(x.d)>=90||daysAgo(x.d)<0) return;
+    var n=insName(x.insId); byName[n]=byName[n]||{u:[],days:{}};
+    byName[n].u.push(x.u); byName[n].days[x.d]=1; });
+  var names=Object.keys(byName);
+  $("insByName").innerHTML=names.length?('<tr><th>Insulin</th><th>Doses</th><th>Days</th><th>Avg dose</th></tr>'+
+    names.map(function(n){ var o=byName[n],s=0;
+      o.u.forEach(function(u){ s+=u; });
+      return '<tr><td>'+esc(n)+'</td><td>'+o.u.length+'</td><td>'+Object.keys(o.days).length+'</td><td style="color:var(--ins)">'+fu(s/o.u.length)+'u</td></tr>';
+    }).join("")):"";
+}
+
+function drawScatter(){
+  var sub=within(90);
+  if(sub.length<2){ $("chartScatter").innerHTML='<p class="muted">Not enough readings in the last 90 days yet.</p>'; return; }
+  var W=340,H=190,L=30,Rp=6,T=10,B=22;
+  var vs=vals(sub);
+  var hi=Math.max(Math.max.apply(null,vs)+15,S.post+30),lo=Math.min(Math.min.apply(null,vs)-15,60);
+  var xs=sub.map(function(r){ return dateOf(r.d).getTime(); });
+  var x0=Math.min.apply(null,xs),x1=dateOf(todayKey()).getTime(); if(x1<=x0) x1=x0+86400000;
+  var X=function(t){ return L+(t-x0)/(x1-x0)*(W-L-Rp); };
+  var Y=function(v){ return T+(hi-v)/(hi-lo)*(H-T-B); };
+  var g='<rect x="'+L+'" y="'+Y(S.post)+'" width="'+(W-L-Rp)+'" height="'+(Y(S.hypo)-Y(S.post))+'" fill="var(--s-ok)" opacity=".09"/>';
+  MJ.forEach(function(mm){ var t=dateOf(mm.d).getTime(); if(t<x0||t>x1) return;
+    g+='<line x1="'+X(t).toFixed(1)+'" y1="'+T+'" x2="'+X(t).toFixed(1)+'" y2="'+(H-B)+'" stroke="var(--mj)" stroke-width="1" opacity=".3"/>'; });
+  [S.hypo,S.pre,S.post].forEach(function(v){
+    if(v<lo||v>hi) return;
+    g+='<line x1="'+L+'" y1="'+Y(v)+'" x2="'+W+'" y2="'+Y(v)+'" stroke="var(--rule)" stroke-dasharray="3 4"/>'+
+       '<text class="axis" x="'+(L-5)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+v+'</text>'; });
+  sub.forEach(function(r){
+    var st=state(r.t,r.v),j=(TIDX[r.t]-3)*0.9;
+    g+='<circle cx="'+(X(dateOf(r.d).getTime())+j).toFixed(1)+'" cy="'+Y(r.v).toFixed(1)+'" r="2.9" fill="var(--s-'+st+')" opacity=".85"/>';
+  });
+  g+='<text class="axis" x="'+L+'" y="'+(H-6)+'">'+fmtDay(dayKeyOf(x0))+'</text>';
+  g+='<text class="axis" x="'+W+'" y="'+(H-6)+'" text-anchor="end">today</text>';
+  $("chartScatter").innerHTML='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Glucose readings over the last 90 days">'+g+'</svg>';
+}
+function drawTIR(){
+  var sub=within(90);
+  if(!sub.length){ $("tirBar").innerHTML=""; $("tirLegend").innerHTML='<p class="muted">No readings in the last 90 days.</p>'; return; }
+  var c={low:0,ok:0,high:0,vhigh:0};
+  sub.forEach(function(r){ c[state(r.t,r.v)]++; });
+  var order=["low","ok","high","vhigh"];
+  $("tirBar").innerHTML=order.map(function(k){ return '<i style="width:'+(c[k]/sub.length*100)+'%;background:var(--s-'+k+')"></i>'; }).join("");
+  $("tirLegend").innerHTML='<table class="stats"><tr><th>Band</th><th>Readings</th><th>Share</th></tr>'+
+    order.map(function(k){
+      return '<tr><td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--s-'+k+');margin-right:7px"></span>'+
+        STATE_LABEL[k]+'</td><td>'+c[k]+'</td><td class="s-'+k+'">'+Math.round(c[k]/sub.length*100)+'%</td></tr>';
+    }).join("")+'</table>';
+}
+function drawTypeStats(){
+  var sub=within(90);
+  $("typeStats").innerHTML='<tr><th>Reading</th><th>n</th><th>Avg</th><th>Range</th><th>In range</th></tr>'+
+    TYPES.map(function(t){
+      var list=sub.filter(function(r){ return r.t===t.id; });
+      if(!list.length) return '<tr><td>'+t.label+'</td><td colspan="4" style="color:var(--ink-3);font-weight:600">no readings</td></tr>';
+      var vs=vals(list),m=avg(vs);
+      var inr=list.filter(function(r){ return state(r.t,r.v)==="ok"; }).length;
+      var pct=Math.round(inr/list.length*100);
+      var cls=pct>=70?"s-ok":(pct>=50?"s-high":"s-vhigh");
+      return '<tr><td>'+t.label+'</td><td>'+list.length+'</td><td>'+Math.round(m)+'</td><td>'+
+        Math.min.apply(null,vs)+'–'+Math.max.apply(null,vs)+'</td><td class="'+cls+'">'+pct+'%</td></tr>';
+    }).join("");
+}
+
+/* ===================== log ===================== */
+var logKind="all",logFilter="all";
+function renderLog(){
+  $("logKind").innerHTML=[["all","Everything"],["bg","Sugar"],["ins","Insulin"],["mj","Mounjaro"]].map(function(p){
+    return '<button class="chip'+(p[0]==="ins"?" k-ins":(p[0]==="mj"?" k-mj":""))+'" data-k="'+p[0]+'" aria-pressed="'+(logKind===p[0])+'">'+p[1]+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("logKind").children,function(b){
+    b.onclick=function(){ logKind=b.getAttribute("data-k"); if(logKind!=="bg") logFilter="all"; renderLog(); };
+  });
+  $("logFilter").innerHTML = logKind==="bg"
+    ? ['<button class="chip" data-f="all" aria-pressed="'+(logFilter==="all")+'">All slots</button>']
+        .concat(TYPES.map(function(t){ return '<button class="chip" data-f="'+t.id+'" aria-pressed="'+(logFilter===t.id)+'">'+t.label+'</button>'; })).join("")
+    : "";
+  Array.prototype.forEach.call($("logFilter").children,function(b){
+    b.onclick=function(){ logFilter=b.getAttribute("data-f"); renderLog(); };
+  });
+
+  var days={};
+  function push(dk,item){ (days[dk]=days[dk]||[]).push(item); }
+  if(logKind==="all"||logKind==="bg")
+    R.forEach(function(r){ if(logFilter==="all"||r.t===logFilter) push(r.d,{k:"bg",r:r,o:TIDX[r.t]*10+1}); });
+  if(logKind==="all"||logKind==="ins")
+    INS.forEach(function(r){ push(r.d,{k:"ins",r:r,o:ISIDX[r.slot]*10+(r.slot==="bedtime"?65:0)}); });
+  if(logKind==="all"||logKind==="mj")
+    MJ.forEach(function(r){ push(r.d,{k:"mj",r:r,o:-5}); });
+
+  var keys=Object.keys(days).sort(function(a,b){ return dateOf(b)-dateOf(a); });
+  if(!keys.length){
+    $("logList").innerHTML='<div class="card"><div class="empty-state"><p>Nothing here yet.</p></div></div>';
+    return;
+  }
+  $("logList").innerHTML=keys.slice(0,150).map(function(dk){
+    var items=days[dk].sort(function(a,b){ return a.o-b.o||((a.r.at||0)-(b.r.at||0)); });
+    var bg=items.filter(function(x){ return x.k==="bg"; }).map(function(x){ return x.r.v; });
+    var bits=[];
+    if(bg.length){ var m=avg(bg); bits.push("avg "+Math.round(m)); bits.push("eA1c "+r1(eA1c(m)).toFixed(1)+"%"); }
+    var tu=insTotal(dk); if(tu) bits.push(fu(tu)+"u");
+    return '<div class="daygroup"><div class="dayhead">'+DOW[dateOf(dk).getDay()]+' · '+fmtDay(dk)+
+      (bits.length?'<b>'+bits.join(" · ")+'</b>':'')+'</div>'+items.map(itemHTML).join("")+'</div>';
+  }).join("");
+  wireEntries($("logList"));
+}
+
+/* ===================== more ===================== */
+function renderMore(){
+  $("setHypo").value=S.hypo; $("setPre").value=S.pre; $("setPost").value=S.post;
+  $("setVhigh").value=S.vhigh; $("setA1c").value=S.a1cGoal; $("setMjEvery").value=S.mjEvery;
+  $("presetList").innerHTML=S.insulins.map(function(p){
+    return '<div class="preset"><span><span class="pn">'+esc(p.name)+'</span><br><span class="pt">'+INS_TYPE_LABEL[p.type]+'</span></span>'+
+      '<button data-del="'+p.id+'" aria-label="Remove '+esc(p.name)+'">×</button></div>';
+  }).join("")||'<p class="muted">None yet.</p>';
+  Array.prototype.forEach.call($("presetList").querySelectorAll("[data-del]"),function(b){
+    b.onclick=function(){
+      var id=b.getAttribute("data-del");
+      var used=INS.some(function(x){ return x.insId===id; });
+      if(used){ toast("Doses are recorded against this one — it can't be removed"); return; }
+      S.insulins=S.insulins.filter(function(p){ return p.id!==id; });
+      persist(); renderMore(); buildInsNames(); paintIns();
+    };
+  });
+  $("themeChips").innerHTML=[["auto","Match phone"],["light","Light"],["dark","Dark"]].map(function(p){
+    return '<button class="chip" data-th="'+p[0]+'" aria-pressed="'+(S.theme===p[0])+'">'+p[1]+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("themeChips").children,function(b){
+    b.onclick=function(){ S.theme=b.getAttribute("data-th"); persist(); applyTheme(); renderMore(); };
+  });
+  var bits=[];
+  bits.push(R.length+" sugar reading"+(R.length===1?"":"s"));
+  if(INS.length) bits.push(INS.length+" insulin dose"+(INS.length===1?"":"s"));
+  if(MJ.length) bits.push(MJ.length+" Mounjaro injection"+(MJ.length===1?"":"s"));
+  $("dataStat").textContent=R.length||INS.length||MJ.length
+    ? bits.join(", ")+" on this phone"+(R.length?", from "+fmtDay(R[0].d)+" to "+fmtDay(R[R.length-1].d):"")+"."
+    : "Nothing stored yet.";
+  $("csvChips").innerHTML=CSV_PRESETS.map(function(p){
+    return '<button class="chip" data-c="'+p.id+'" aria-pressed="'+(csvPreset===p.id)+'">'+p.label+'</button>';
+  }).join("");
+  Array.prototype.forEach.call($("csvChips").children,function(b){
+    b.onclick=function(){ csvPreset=b.getAttribute("data-c"); renderCsvRange(); };
+  });
+  if(!$("csvFrom").value) $("csvFrom").value=shiftDay(todayKey(),-89);
+  if(!$("csvTo").value) $("csvTo").value=todayKey();
+  renderCsvRange();
+  renderStorageCard();
+}
+function ago(ts){
+  if(!ts) return "never";
+  var mins=Math.floor((Date.now()-ts)/60000);
+  if(mins<1) return "just now";
+  if(mins<60) return mins+" min ago";
+  var h=Math.floor(mins/60);
+  if(h<24) return h+" hour"+(h===1?"":"s")+" ago";
+  var d=Math.floor(h/24);
+  return d+" day"+(d===1?"":"s")+" ago";
+}
+function renderStorageCard(){
+  var el=$("storageCard"); if(!el) return;
+  var n=countAll(snapshot());
+  var pers = persisted===true ? '<span class="s-ok">Granted</span>'
+           : persisted===false ? '<span class="s-high">Best effort only</span>'
+           : '<span style="color:var(--ink-3)">Checking…</span>';
+  var bk=daysSince(backupAt);
+  var bkCell = backupAt===0 ? '<span class="s-vhigh">Never</span>'
+             : bk>=7 ? '<span class="s-high">'+ago(backupAt)+'</span>'
+             : '<span class="s-ok">'+ago(backupAt)+'</span>';
+  el.innerHTML='<tr><th>Check</th><th>State</th></tr>'+
+    '<tr><td>Records held</td><td>'+n+'</td></tr>'+
+    '<tr><td>Last saved</td><td>'+ago(savedAt)+'</td></tr>'+
+    '<tr><td>Second copy</td><td>'+mirrorState+'</td></tr>'+
+    '<tr><td>Durable storage</td><td>'+pers+'</td></tr>'+
+    '<tr><td>Last backup file</td><td>'+bkCell+'</td></tr>';
+}
+$("addIns").onclick=function(){
+  var n=$("newInsName").value.trim(),t=$("newInsType").value;
+  if(!n){ toast("Give the insulin a name"); return; }
+  if(S.insulins.length>=12){ toast("Twelve insulins is the limit"); return; }
+  S.insulins.push({id:uid(),name:n,type:t});
+  $("newInsName").value="";
+  persist(); renderMore(); buildInsNames(); paintIns(); toast(n+" added");
+};
+$("csvFrom").addEventListener("change",renderCsvRange);
+$("csvTo").addEventListener("change",renderCsvRange);
+$("setMjEvery").addEventListener("change",function(){
+  var v=parseInt($("setMjEvery").value,10);
+  if(isNaN(v)||v<5||v>10){ $("setMjEvery").value=S.mjEvery; toast("Pick between 5 and 10 days"); return; }
+  S.mjEvery=v; persist(); renderMjStatus(); toast("Saved");
+});
+$("saveSettings").onclick=function(){
+  var h=+$("setHypo").value,p=+$("setPre").value,po=+$("setPost").value,vh=+$("setVhigh").value,a=+$("setA1c").value;
+  if(!(h>20&&h<p&&p<po&&po<vh&&vh<600)){ toast("Values must rise in order: low < pre-meal < post-meal < high"); return; }
+  if(!(a>3&&a<15)){ toast("HbA1c goal should be between 3 and 15"); return; }
+  S.hypo=h; S.pre=p; S.post=po; S.vhigh=vh; S.a1cGoal=a;
+  persist(); toast("Targets saved"); paintBg(); renderToday();
+};
+/* ---- CSV period ---- */
+var CSV_PRESETS=[
+  {id:"30",label:"Last 30 days"},{id:"90",label:"Last 90 days"},
+  {id:"month",label:"This month"},{id:"lastmonth",label:"Last month"},
+  {id:"all",label:"Everything"},{id:"custom",label:"Pick dates"}
+];
+var csvPreset="90";
+function firstRecordDay(){
+  var all=[].concat(R,INS,MJ).map(function(x){ return x.d; });
+  if(!all.length) return todayKey();
+  return all.sort(function(a,b){ return dateOf(a)-dateOf(b); })[0];
+}
+function csvRange(){
+  var t=todayKey(),d=dateOf(t),from,to=t;
+  if(csvPreset==="30") from=shiftDay(t,-29);
+  else if(csvPreset==="90") from=shiftDay(t,-89);
+  else if(csvPreset==="month") from=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-01";
+  else if(csvPreset==="lastmonth"){
+    var y=d.getFullYear(),mo=d.getMonth()-1; if(mo<0){ mo=11; y--; }
+    from=y+"-"+pad(mo+1)+"-01";
+    to=y+"-"+pad(mo+1)+"-"+pad(new Date(y,mo+1,0).getDate());
+  }else if(csvPreset==="custom"){
+    from=$("csvFrom").value||firstRecordDay();
+    to=$("csvTo").value||t;
+    if(dateOf(from)>dateOf(to)){ var sw=from; from=to; to=sw; }
+  }else from=firstRecordDay();
+  return {from:from,to:to};
+}
+function inRange(dk,rg){ return daysBetween(rg.from,dk)>=0&&daysBetween(dk,rg.to)>=0; }
+function renderCsvRange(){
+  Array.prototype.forEach.call($("csvChips").children,function(b){
+    b.setAttribute("aria-pressed",String(b.getAttribute("data-c")===csvPreset));
+  });
+  $("csvCustom").style.display=(csvPreset==="custom")?"flex":"none";
+  var rg=csvRange();
+  var nb=R.filter(function(r){ return inRange(r.d,rg); }).length;
+  var ni=INS.filter(function(x){ return inRange(x.d,rg); }).length;
+  var nm=MJ.filter(function(x){ return inRange(x.d,rg); }).length;
+  var bits=[nb+" reading"+(nb===1?"":"s")];
+  if(ni) bits.push(ni+" insulin dose"+(ni===1?"":"s"));
+  if(nm) bits.push(nm+" injection"+(nm===1?"":"s"));
+  var label=rg.from===rg.to?fmtDay(rg.from):fmtDay(rg.from)+" to "+fmtDay(rg.to);
+  $("csvSummary").textContent=label+" — "+bits.join(", ")+".";
+  var empty=!nb&&!ni&&!nm;
+  $("expCsv").textContent=empty?"Nothing in this period":"Export CSV for your doctor";
+  $("expCsv").style.opacity=empty?".5":"";
+}
+function download(name,text,mime){
+  var blob=new Blob([text],{type:mime||"text/plain;charset=utf-8"});
+  var url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); },1500);
+}
+function q(c){ return '"'+String(c===undefined||c===null?"":c).replace(/"/g,"'")+'"'; }
+$("expCsv").onclick=function(){
+  var rg=csvRange();
+  var rs=R.filter(function(r){ return inRange(r.d,rg); }).sort(function(a,b){ return tsOfBg(a)-tsOfBg(b); });
+  var is=INS.filter(function(x){ return inRange(x.d,rg); }).sort(function(a,b){ return tsOfIns(a)-tsOfIns(b); });
+  var ms=MJ.filter(function(x){ return inRange(x.d,rg); }).sort(function(a,b){ return dateOf(a.d)-dateOf(b.d); });
+  if(!rs.length&&!is.length&&!ms.length){ toast("Nothing recorded in that period"); return; }
+
+  var out='"SUGAR LOGBOOK"\n"Period",'+q(fmtDay(rg.from)+" to "+fmtDay(rg.to))+
+    '\n"Days in period",'+q(daysBetween(rg.from,rg.to)+1)+
+    '\n"Exported",'+q(fmtDay(todayKey()))+
+    '\n"Targets used",'+q("pre-meal up to "+S.pre+", post-meal up to "+S.post+", low below "+S.hypo+", high above "+S.vhigh+" mg/dL")+'\n';
+  var carry=doseInEffect(rg.from);
+  if(carry) out+='"Mounjaro at start of period",'+q(fu(carry.mg)+" mg, injected "+fmtDay(carry.from))+'\n';
+  out+='\n';
+
+  out+='"BLOOD SUGAR"\n"Date","Day","Reading","Value mg/dL","Value mmol/L","Status","Mounjaro dose in effect","Day after injection","Insulin at this slot (units)","Note"\n';
+  rs.forEach(function(r){
+    var e=doseInEffect(r.d);
+    out+=[q(fmtDay(r.d)),q(DOW[dateOf(r.d).getDay()]),q(TMAP[r.t].label),q(r.v),q(mmol(r.v)),q(STATE_LABEL[state(r.t,r.v)]),
+          q(e?fu(e.mg)+" mg":""),q(e?("+"+e.since):""),q(insAtSlot(r.d,r.t)||""),q(r.note)].join(",")+"\n";
+  });
+  if(!rs.length) out+='"No readings in this period"\n';
+
+  if(is.length){
+    out+='\n"INSULIN"\n"Date","Day","When","Insulin","Type","Units","Site","Day total units","Note"\n';
+    is.forEach(function(x){
+      out+=[q(fmtDay(x.d)),q(DOW[dateOf(x.d).getDay()]),q((ISMAP[x.slot]||{}).label),q(insName(x.insId)),
+            q(INS_TYPE_LABEL[insType(x.insId)]),q(fu(x.u)),q(x.site),q(fu(insTotal(x.d))),q(x.note)].join(",")+"\n";
+    });
+  }
+  if(ms.length){
+    out+='\n"MOUNJARO"\n"Date","Day","Dose mg","Site","Days since previous","Note"\n';
+    ms.forEach(function(x,i){
+      var prev=i?ms[i-1].d:(function(){ var p=null; MJ.forEach(function(z){ if(dateOf(z.d)<dateOf(x.d)&&(!p||dateOf(z.d)>dateOf(p))) p=z.d; }); return p; })();
+      out+=[q(fmtDay(x.d)),q(DOW[dateOf(x.d).getDay()]),q(fu(x.mg)),q(x.site),
+            q(prev?daysBetween(prev,x.d):""),q(x.note)].join(",")+"\n";
+    });
+  }
+
+  out+='\n"SUMMARY FOR THIS PERIOD"\n';
+  if(rs.length){
+    var m=avg(vals(rs)),c={low:0,ok:0,high:0,vhigh:0},ds={};
+    rs.forEach(function(r){ c[state(r.t,r.v)]++; ds[r.d]=1; });
+    out+='"Readings",'+q(rs.length)+'\n"Days with a reading",'+q(Object.keys(ds).length)+
+      '\n"Average mg/dL",'+q(Math.round(m))+'\n"Average mmol/L",'+q(mmol(m))+
+      '\n"Estimated HbA1c %",'+q(r1(eA1c(m)).toFixed(1))+
+      '\n"In range",'+q(Math.round(c.ok/rs.length*100)+"% ("+c.ok+" of "+rs.length+")")+
+      '\n"Below '+S.hypo+'",'+q(c.low)+'\n"Above target",'+q(c.high)+'\n"Above '+S.vhigh+'",'+q(c.vhigh)+'\n';
+    TYPES.forEach(function(t){
+      var l=rs.filter(function(r){ return r.t===t.id; });
+      if(l.length) out+='"Average · '+t.label+'",'+q(Math.round(avg(vals(l)))+" mg/dL over "+l.length)+'\n';
+    });
+  }
+  if(is.length){
+    var iu=0,idays={};
+    is.forEach(function(x){ iu+=x.u; idays[x.d]=1; });
+    out+='"Insulin units per day",'+q(fu(iu/Object.keys(idays).length)+" over "+Object.keys(idays).length+" days")+'\n';
+  }
+  out+='"Formula",'+q("(average mg/dL + 46.7) / 28.7 (ADAG)")+
+    '\n"Note",'+q("Estimate from self-monitored fingerstick readings; not a laboratory HbA1c. Doses are as recorded by the patient.")+'\n';
+
+  download("sugar-logbook-"+rg.from+"-to-"+rg.to+".csv",out,"text/csv;charset=utf-8");
+  toast("CSV for "+fmtDay(rg.from)+" – "+fmtDay(rg.to)+" downloaded");
+};
+$("expJson").onclick=function(){
+  download("sugar-logbook-backup-"+todayKey()+".json",
+    JSON.stringify({app:"sugar-logbook",version:3,exported:new Date().toISOString(),settings:S,readings:R,insulin:INS,mounjaro:MJ},null,2),
+    "application/json");
+  backupAt=Date.now();
+  try{ DB.setItem(K_B,String(backupAt)); }catch(e){}
+  renderBackupNudge(); renderStorageCard();
+  toast("Backup downloaded — keep it in Drive");
+};
+$("impBtn").onclick=function(){ $("impFile").click(); };
+$("impFile").onchange=function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var fr=new FileReader();
+  fr.onload=function(){
+    var data=safeParse(fr.result);
+    if(!data||!Array.isArray(data.readings)){ toast("That file isn't a Sugar Logbook backup"); return; }
+    if(data.settings) S=Object.assign({},DEFAULTS,data.settings);
+    if(!Array.isArray(S.insulins)||!S.insulins.length) S.insulins=DEF_INS.slice();
+    var seen={},n=0;
+    R.forEach(function(r){ seen[r.id]=1; });
+    data.readings.forEach(function(r){
+      if(!r||typeof r.v!=="number"||!TMAP[r.t]) return;
+      var d=r.d||(r.ts?dayKeyOf(r.ts):null); if(!d||seen[r.id]) return;
+      R.push({id:r.id||uid(),d:d,t:r.t,v:r.v,note:r.note||"",at:r.at||0}); n++;
+    });
+    var si={}; INS.forEach(function(x){ si[x.id]=1; });
+    (data.insulin||[]).forEach(function(x){
+      if(!x||typeof x.u!=="number"||!x.d||si[x.id]) return;
+      INS.push({id:x.id||uid(),d:x.d,slot:ISMAP[x.slot]?x.slot:"other",insId:x.insId,u:x.u,site:x.site||"",note:x.note||"",at:x.at||0}); n++;
+    });
+    var sm={}; MJ.forEach(function(x){ sm[x.id]=1; });
+    (data.mounjaro||[]).forEach(function(x){
+      if(!x||typeof x.mg!=="number"||!x.d||sm[x.id]) return;
+      MJ.push({id:x.id||uid(),d:x.d,mg:x.mg,site:x.site||"",note:x.note||"",at:x.at||0}); n++;
+    });
+    sortAll(); persist(); applyTheme(); renderMore(); buildInsNames(); paintAll(); renderMjStatus();
+    toast(n+" entries restored");
+  };
+  fr.readAsText(f);
+  e.target.value="";
+};
+$("wipe").onclick=function(){
+  $("sheetBody").innerHTML='<p class="eyebrow">Delete everything</p>'+
+    '<p class="muted">This removes all '+R.length+' readings, '+INS.length+' insulin doses and '+MJ.length+
+    ' Mounjaro injections from this phone for good. Download a backup first if you might want them later.</p>'+
+    '<button class="btn danger wide" id="wYes" style="margin-top:16px">Yes, delete everything</button>'+
+    '<button class="btn ghost wide" id="wNo" style="margin-top:9px">Keep my records</button>';
+  $("wYes").onclick=function(){ R=[]; INS=[]; MJ=[]; persist(); closeSheet(); toast("All records deleted"); paintAll(); renderMore(); renderMjStatus(); };
+  $("wNo").onclick=closeSheet;
+  $("scrim").classList.add("on"); $("sheet").classList.add("on");
+};
+
+/* ===================== chrome ===================== */
+function applyTheme(){
+  var t=S.theme;
+  if(t==="auto") t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+  document.documentElement.setAttribute("data-theme",t);
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute("content",t==="dark"?"#0D141B":"#EDF1F5");
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){ if(S.theme==="auto") applyTheme(); });
+function renderStamp(){
+  var d=new Date(),n=R.filter(function(r){ return r.d===todayKey(); }).length;
+  var line=DOW[d.getDay()]+" "+d.getDate()+" "+MON[d.getMonth()]+" · "+n+" today";
+  if(MJ.length){
+    var due=shiftDay(MJ[MJ.length-1].d,S.mjEvery),left=daysBetween(todayKey(),due);
+    if(left<=0) line+="<br><span style='color:var(--mj)'>Mounjaro due</span>";
+    else if(left<=2) line+="<br><span style='color:var(--mj)'>Mounjaro in "+left+"d</span>";
+  }
+  $("stamp").innerHTML=line;
+}
+var toastT;
+function toast(msg){
+  var el=$("toast"); el.textContent=msg; el.classList.add("on");
+  clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove("on"); },2600);
+}
+
+/* manifest, generated in-page so this stays one file */
+(function(){
+  try{
+    function icon(size){
+      var c=document.createElement("canvas"); c.width=c.height=size;
+      var x=c.getContext("2d");
+      x.fillStyle="#0E2A3A"; x.fillRect(0,0,size,size);
+      x.textAlign="center"; x.textBaseline="middle";
+      x.fillStyle="#4FB3D9"; x.font="700 "+Math.round(size*0.42)+"px sans-serif";
+      x.fillText("mg",size/2,size*0.40);
+      x.fillStyle="#EDF1F5"; x.font="700 "+Math.round(size*0.26)+"px sans-serif";
+      x.fillText("dL",size/2,size*0.70);
+      return c.toDataURL("image/png");
+    }
+    var man={name:"Sugar Logbook",short_name:"Sugar Log",start_url:".",scope:".",display:"standalone",
+      orientation:"portrait",background_color:"#EDF1F5",theme_color:"#0E2A3A",
+      description:"Blood glucose, insulin and Mounjaro diary in mg/dL with cumulative estimated HbA1c",
+      icons:[{src:icon(192),sizes:"192x192",type:"image/png",purpose:"any"},
+             {src:icon(512),sizes:"512x512",type:"image/png",purpose:"any maskable"}]};
+    var link=document.createElement("link"); link.rel="manifest";
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:"application/manifest+json"}));
+    document.head.appendChild(link);
+    var ati=document.createElement("link"); ati.rel="apple-touch-icon"; ati.href=icon(180);
+    document.head.appendChild(ati);
+  }catch(e){}
+})();
+
+/* boot */
+sortAll(); applyTheme(); buildTabs(); buildPad(); buildSlots(); buildInsSlots(); buildInsNames(); buildMjDoses();
+setMode("bg");
+renderBackupNudge(); askPersist(); recoverFromMirror();
+</script>
+</body>
+</html>
